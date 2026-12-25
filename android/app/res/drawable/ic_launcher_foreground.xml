@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Adaptive-icon foreground (108dp viewport, package kept inside the 66dp safe zone). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- package pins -->
+    <path
+        android:pathData="M42,26 V32 M54,26 V32 M66,26 V32 M42,76 V82 M54,76 V82 M66,76 V82 M26,42 H32 M26,54 H32 M26,66 H32 M76,42 H82 M76,54 H82 M76,66 H82"
+        android:fillColor="#00000000"
+        android:strokeColor="#F6B95A"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round" />
+    <!-- silicon die -->
+    <path
+        android:pathData="M42,32 H66 A10,10 0 0 1 76,42 V66 A10,10 0 0 1 66,76 H42 A10,10 0 0 1 32,66 V42 A10,10 0 0 1 42,32 Z"
+        android:fillColor="#E60B1E33"
+        android:strokeColor="#E8FBFF"
+        android:strokeWidth="3.2" />
+    <path
+        android:pathData="M43,38 H65 A5,5 0 0 1 70,43 V65 A5,5 0 0 1 65,70 H43 A5,5 0 0 1 38,65 V43 A5,5 0 0 1 43,38 Z"
+        android:fillColor="#00000000"
+        android:strokeColor="#5967E8F9"
+        android:strokeWidth="0.9" />
+    <!-- verification pass -->
+    <path
+        android:pathData="M43,54.5 L51.2,63.4 L65.5,46.8"
+        android:fillColor="#00000000"
+        android:strokeColor="#67E8F9"
+        android:strokeWidth="5.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- pin-1 marker -->
+    <path
+        android:pathData="M68.6,39.6 a1.9,1.9 0 1,0 0.01,0 Z"
+        android:fillColor="#F6B95A" />
+</vector>

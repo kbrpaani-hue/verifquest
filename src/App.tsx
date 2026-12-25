@@ -1,0 +1,90 @@
+import { useEffect } from 'react';
+import { useHashRoute } from './lib/router';
+import { Layout } from './components/Layout';
+import { Dashboard } from './pages/Dashboard';
+import { Roadmap } from './pages/Roadmap';
+import { Lessons } from './pages/Lessons';
+import { LessonDetail } from './pages/LessonDetail';
+import { Practice } from './pages/Practice';
+import { Lab } from './pages/Lab';
+import { Focus } from './pages/Focus';
+import { Settings } from './pages/Settings';
+import { useProgress } from './state/ProgressContext';
+import { useTimer } from './state/TimerContext';
+import { LESSON_MAP } from './data';
+
+const TITLES: Record<string, string> = {
+  dashboard: 'Dashboard',
+  roadmap: 'Roadmap',
+  lessons: 'Lessons',
+  practice: 'Practice',
+  lab: 'Lab & Tools',
+  focus: 'Focus Timer',
+  settings: 'Settings',
+};
+
+export function App() {
+  const route = useHashRoute();
+  const { ready } = useProgress();
+  const { running, mode } = useTimer();
+
+  // Scroll to top when switching pages (lesson sub-navigation keeps its own handling).
+  useEffect(() => {
+    if (route.page !== 'lessons' || !route.lessonId) {
+      window.scrollTo(0, 0);
+    }
+  }, [route.page, route.lessonId]);
+
+  // Set a descriptive tab title when the timer is not driving it.
+  useEffect(() => {
+    if (running && mode === 'focus') return;
+    const base = 'VerifQuest — VLSI Verification Academy';
+    if (route.page === 'lessons' && route.lessonId) {
+      const lesson = LESSON_MAP[route.lessonId];
+      document.title = lesson ? `${lesson.title} · VerifQuest` : base;
+    } else {
+      document.title = route.page === 'dashboard' ? base : `${TITLES[route.page]} · VerifQuest`;
+    }
+  }, [route.page, route.lessonId, running, mode]);
+
+  let content;
+  switch (route.page) {
+    case 'roadmap':
+      content = <Roadmap />;
+      break;
+    case 'lessons':
+      content = route.lessonId ? <LessonDetail lessonId={route.lessonId} /> : <Lessons />;
+      break;
+    case 'practice':
+      content = <Practice tab={route.query.get('tab') ?? 'quizzes'} />;
+      break;
+    case 'lab':
+      content = <Lab tab={route.query.get('tab') ?? 'gates'} />;
+      break;
+    case 'focus':
+      content = <Focus />;
+      break;
+    case 'settings':
+      content = <Settings />;
+      break;
+    default:
+      content = <Dashboard />;
+  }
+
+  return (
+    <Layout route={route}>
+      {ready ? (
+        content
+      ) : (
+        <div className="page">
+          <div className="card loading-card">
+            <div className="spinner" aria-hidden="true" />
+            <p className="muted">Loading your progress…</p>
+          </div>
+        </div>
+      )}
+    </Layout>
+  );
+}
+
+export default App;
