@@ -1,4 +1,4 @@
-/* VerifQuest service worker — caches the app shell + fonts so the browser version opens offline. */
+/* VerifQuest service worker — caches the app shell, fonts and the hashed JS/CSS bundle so the browser version opens offline. */
 const CACHE = 'verifquest-v2';
 const CORE = [
   './',
@@ -15,10 +15,21 @@ const CORE = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches
-      .open(CACHE)
-      .then((cache) => cache.addAll(CORE))
-      .then(() => self.skipWaiting()),
+    (async () => {
+      const cache = await caches.open(CACHE);
+      await cache.addAll(CORE);
+      // The JS/CSS bundle names are hashed on every build, so read them out of index.html
+      // and precache them too. Without this, a first visit followed by going offline
+      // (before a second online load) would have the HTML but not the scripts.
+      try {
+        const html = await (await cache.match('./index.html')).text();
+        const assets = [...new Set([...html.matchAll(/(?:src|href)="\.\/(assets\/[^"]+)"/g)].map((m) => './' + m[1]))];
+        if (assets.length) await cache.addAll(assets);
+      } catch {
+        /* app still works online; hashed assets are cached on first use instead */
+      }
+      await self.skipWaiting();
+    })(),
   );
 });
 
