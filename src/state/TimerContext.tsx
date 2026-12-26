@@ -107,18 +107,6 @@ export function TimerProvider({ children }: { children: ReactNode }) {
     return () => window.clearInterval(id);
   }, [running]);
 
-  // Reflect a running focus session in the browser tab title.
-  useEffect(() => {
-    if (running && mode === 'focus') {
-      document.title = `${formatClock(remainingSec)} · Focus · VerifQuest`;
-    } else {
-      document.title = 'VerifQuest — VLSI Verification Academy';
-    }
-    return () => {
-      document.title = 'VerifQuest — VLSI Verification Academy';
-    };
-  }, [running, mode, remainingSec]);
-
   const start = useCallback(() => {
     setJustCompleted(false);
     setRemainingSec((prev) => {

@@ -34,6 +34,8 @@ try {
     const welcome = !!document.querySelector('.welcome-card');
     const welcomeTitle = document.querySelector('.welcome-title')?.textContent || '';
     const welcomeTheme = document.documentElement.dataset.theme;
+    // The tab title is set in an effect right after the gate renders — wait for it before reading.
+    if (welcome) await waitFor(() => document.title === 'Welcome · VerifQuest', 4000);
     const welcomeTitleTag = document.title;
     if (welcome) {
       setInput(document.getElementById('welcome-name'), 'Live Tester');

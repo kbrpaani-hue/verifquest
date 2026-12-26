@@ -112,6 +112,7 @@ try {
   await runTest('welcome screen: local profile with no account', async () => {
     const r = await evaluate(`${HELPERS}
       await waitFor(() => document.querySelector('.welcome-card'), 8000);
+      await waitFor(() => document.title === 'Welcome · VerifQuest', 4000);
       const title = document.title;
       const themeBefore = document.documentElement.dataset.theme;
       document.querySelector('.gate .icon-btn')?.click();
@@ -210,6 +211,7 @@ try {
     await sleep(1600);
     let r = await evaluate(`${HELPERS}
       await waitFor(() => document.querySelector('.lock-card'), 8000);
+      await waitFor(() => document.title === 'Locked · VerifQuest', 4000);
       await sleep(250);
       return {
         title: document.title,

@@ -14,7 +14,7 @@ import { LockScreen } from './pages/LockScreen';
 import { WelcomeScreen } from './pages/WelcomeScreen';
 import { useProgress } from './state/ProgressContext';
 import { useLock } from './state/LockContext';
-import { useTimer } from './state/TimerContext';
+import { formatClock, useTimer } from './state/TimerContext';
 import { LESSON_MAP } from './data';
 
 const TITLES: Record<string, string> = {
@@ -32,7 +32,7 @@ export function App() {
   const route = useHashRoute();
   const { ready, state } = useProgress();
   const { locked } = useLock();
-  const { running, mode } = useTimer();
+  const { running, mode, remainingSec } = useTimer();
 
   // Scroll to top when switching pages (lesson sub-navigation keeps its own handling).
   useEffect(() => {
@@ -41,7 +41,7 @@ export function App() {
     }
   }, [route.page, route.lessonId]);
 
-  // Set a descriptive tab title when the timer is not driving it.
+  // Single source of truth for the tab title: gate screens win, then a running focus session, then the page.
   useEffect(() => {
     if (locked) {
       document.title = 'Locked · VerifQuest';
@@ -51,7 +51,10 @@ export function App() {
       document.title = 'Welcome · VerifQuest';
       return;
     }
-    if (running && mode === 'focus') return;
+    if (running && mode === 'focus') {
+      document.title = `${formatClock(remainingSec)} · Focus · VerifQuest`;
+      return;
+    }
     const base = 'VerifQuest — VLSI Verification Academy';
     if (route.page === 'lessons' && route.lessonId) {
       const lesson = LESSON_MAP[route.lessonId];
@@ -59,7 +62,7 @@ export function App() {
     } else {
       document.title = route.page === 'dashboard' ? base : `${TITLES[route.page]} · VerifQuest`;
     }
-  }, [route.page, route.lessonId, running, mode, locked, ready, state.profile.onboarded]);
+  }, [route.page, route.lessonId, running, mode, remainingSec, locked, ready, state.profile.onboarded]);
 
   // Full-screen gates: a PIN lock always wins; a brand-new local profile gets the welcome screen.
   if (locked) return <LockScreen />;
