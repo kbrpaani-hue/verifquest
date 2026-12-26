@@ -3,6 +3,7 @@ import { Clock, ListChecks, CheckCircle2, ArrowRight, BookOpen } from 'lucide-re
 import { LESSONS, PHASES, lessonsByPhase, nextLessonId } from '../data';
 import { PHASE_MAP } from '../data/phases';
 import { useProgress } from '../state/ProgressContext';
+import { phaseTint } from '../lib/phase';
 
 type Filter = 'all' | string;
 
@@ -56,11 +57,12 @@ export function Lessons() {
         </div>
       </section>
 
-      <div className="chip-row filter-row" role="tablist" aria-label="Filter lessons by phase">
+      <div className="chip-row filter-row" role="group" aria-label="Filter lessons by phase">
         <button
           type="button"
           className={`chip${filter === 'all' ? ' chip-active' : ''}`}
           onClick={() => setFilter('all')}
+          aria-pressed={filter === 'all'}
         >
           All phases <span className="chip-count">{stats.completedLessons}/{stats.totalLessons}</span>
         </button>
@@ -72,6 +74,7 @@ export function Lessons() {
               type="button"
               className={`chip${filter === p.id ? ' chip-active' : ''}`}
               onClick={() => setFilter(p.id)}
+              aria-pressed={filter === p.id}
             >
               <span className="chip-dot" style={{ background: p.color }} />
               {p.short} <span className="chip-count">{ps?.completed ?? 0}/{ps?.total ?? 0}</span>
@@ -108,7 +111,7 @@ export function Lessons() {
                   >
                     <div className="lesson-card-top">
                       <span className="lesson-num">{String(lesson.order + 1).padStart(2, '0')}</span>
-                      <span className="tag" style={{ background: `${phase.color}16`, color: phase.color, borderColor: 'transparent' }}>
+                      <span className="tag phase-tint" style={phaseTint(phase)}>
                         {phase.short}
                       </span>
                       <span className="lesson-card-status">

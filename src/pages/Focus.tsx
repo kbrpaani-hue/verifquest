@@ -226,9 +226,9 @@ export function Focus() {
         <div className="focus-side">
           <section className="card goal-card">
             <div className="card-head">
-              <h3 className="card-title">
+              <h2 className="card-title">
                 <Clock size={18} /> Today
-              </h3>
+              </h2>
               <span className="muted small">{state.dailyGoalMinutes} min target</span>
             </div>
             <div className="focus-today-row">
@@ -244,9 +244,9 @@ export function Focus() {
               <div className="progress-bar" style={{ width: `${goalPct}%` }} />
             </div>
 
-            <h4 className="mini-title" style={{ marginTop: 18 }}>
+            <h3 className="mini-title" style={{ marginTop: 18 }}>
               Logged today
-            </h4>
+            </h3>
             {todaySessions.length === 0 ? (
               <p className="muted small">
                 No focus sessions yet today. Start one above — even 15 minutes counts.
@@ -267,9 +267,9 @@ export function Focus() {
             )}
             {otherRecent.length > 0 && (
               <>
-                <h4 className="mini-title" style={{ marginTop: 16 }}>
+                <h3 className="mini-title" style={{ marginTop: 16 }}>
                   Earlier
-                </h4>
+                </h3>
                 <ul className="session-list">
                   {otherRecent.map((s) => (
                     <li key={s.id} className="session-row">
@@ -288,9 +288,9 @@ export function Focus() {
 
           <section className="card">
             <div className="card-head">
-              <h3 className="card-title">
+              <h2 className="card-title">
                 <Lightbulb size={18} /> Make focus stick
-              </h3>
+              </h2>
               <button
                 type="button"
                 className="icon-btn tiny"

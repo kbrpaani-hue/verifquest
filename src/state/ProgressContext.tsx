@@ -11,10 +11,20 @@ import {
 import type { ProgressState, QuizResult } from '../types';
 import { computeStats, type Stats } from '../lib/stats';
 import { uid } from '../lib/logic';
+import { isNativeApp } from '../lib/native';
 
 export const STORAGE_KEY = 'verifquest:progress:v1';
 export const DEFAULT_START_DATE = '2027-01-01';
-const API_URL = '/api/progress';
+
+// Only the local desktop server (server.mjs on localhost) exposes /api/progress for disk sync.
+// The public GitHub Pages site and the Android WebView (which also serves assets over
+// 127.0.0.1, but has no disk API — it exposes window.VerifQuestAndroid instead) skip the probe
+// entirely and save straight to browser/device storage.
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
+const API_URL: string | null =
+  typeof window !== 'undefined' && LOCAL_HOSTS.has(window.location.hostname) && !isNativeApp()
+    ? '/api/progress'
+    : null;
 
 export type SyncMode = 'checking' | 'disk' | 'browser';
 
@@ -90,17 +100,22 @@ const ProgressContext = createContext<ProgressContextValue | null>(null);
 
 export function ProgressProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<ProgressState>(() => loadLocal() ?? createDefaultProgress());
-  const [syncMode, setSyncMode] = useState<SyncMode>('checking');
-  const [ready, setReady] = useState(false);
+  // Without a disk API (static web host, PWA, Android) progress is already in localStorage on the
+  // very first render, so start "ready" — otherwise the loading card paints for one frame and the
+  // real page pushes the footer down, registering as a large Cumulative Layout Shift.
+  const [syncMode, setSyncMode] = useState<SyncMode>(() => (API_URL ? 'checking' : 'browser'));
+  const [ready, setReady] = useState(() => !API_URL);
   const stateRef = useRef(state);
   stateRef.current = state;
 
   // On mount: try to load newer progress from the local disk API.
   useEffect(() => {
+    if (!API_URL) return;
+    const apiUrl = API_URL;
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch(API_URL, { headers: { Accept: 'application/json' } });
+        const res = await fetch(apiUrl, { headers: { Accept: 'application/json' } });
         const type = res.headers.get('content-type') ?? '';
         if (!res.ok || !type.includes('application/json')) throw new Error('no-api');
         const data: unknown = await res.json();
@@ -143,9 +158,10 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     } catch {
       /* storage may be unavailable — progress still lives in memory */
     }
-    if (syncMode !== 'disk') return;
+    if (syncMode !== 'disk' || !API_URL) return;
+    const apiUrl = API_URL;
     const timer = window.setTimeout(() => {
-      fetch(API_URL, {
+      fetch(apiUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ progress: state }),

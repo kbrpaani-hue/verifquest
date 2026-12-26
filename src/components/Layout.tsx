@@ -114,8 +114,8 @@ export function Layout({ route, children }: { route: Route; children: ReactNode 
 
   return (
     <div className="app-shell">
-      <aside className="sidebar">
-        <a href="#/" className="brand" aria-label="VerifQuest home">
+      <aside className="sidebar" aria-label="Study navigation">
+        <a href="#/" className="brand">
           <span className="brand-logo">
             <BrandMark size={26} />
           </span>
@@ -243,6 +243,8 @@ export function Layout({ route, children }: { route: Route; children: ReactNode 
         </header>
 
         <main className="content" id="main">
+          {/* The desktop topbar (with its h1) is hidden on small screens, so keep a page heading here. */}
+          <h1 className="mobile-page-title">{meta.title}</h1>
           {children}
         </main>
 

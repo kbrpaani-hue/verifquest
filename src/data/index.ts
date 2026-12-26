@@ -3,6 +3,10 @@ import { PHASES, PHASE_MAP } from './phases';
 import { LESSONS_PHASE_0_1 } from './lessons/phase01';
 import { LESSONS_PHASE_2_3 } from './lessons/phase23';
 import { LESSONS_PHASE_4_7 } from './lessons/phase47';
+import { LESSONS_DEEPDIVE_FOUNDATION } from './lessons/deepdive-foundation';
+import { LESSONS_DEEPDIVE_UVM } from './lessons/deepdive-uvm';
+import { LESSONS_DEEPDIVE_PROTOCOLS } from './lessons/deepdive-protocols';
+import { LESSONS_DEEPDIVE_CAREER } from './lessons/deepdive-career';
 
 export { PHASES, PHASE_MAP };
 export { FLASHCARDS } from './flashcards';
@@ -13,6 +17,10 @@ export const LESSONS: Lesson[] = [
   ...LESSONS_PHASE_0_1,
   ...LESSONS_PHASE_2_3,
   ...LESSONS_PHASE_4_7,
+  ...LESSONS_DEEPDIVE_FOUNDATION,
+  ...LESSONS_DEEPDIVE_UVM,
+  ...LESSONS_DEEPDIVE_PROTOCOLS,
+  ...LESSONS_DEEPDIVE_CAREER,
 ].sort((a, b) => a.order - b.order);
 
 export const LESSON_MAP: Record<string, Lesson> = Object.fromEntries(

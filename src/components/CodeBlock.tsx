@@ -89,7 +89,8 @@ export function CodeBlock({
           {copied ? 'Copied' : 'Copy'}
         </button>
       </div>
-      <pre className="code-pre">
+      {/* tabIndex lets keyboard users scroll long lines inside the code block. */}
+      <pre className="code-pre" tabIndex={0}>
         <code>{nodes}</code>
       </pre>
     </div>

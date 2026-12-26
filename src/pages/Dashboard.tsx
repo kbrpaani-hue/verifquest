@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useProgress } from '../state/ProgressContext';
+import { phaseTint } from '../lib/phase';
 import {
   LESSON_MAP,
   PHASES,
@@ -238,7 +239,7 @@ export function Dashboard() {
               <h3 className="card-title">Up next</h3>
             </div>
             {nextLesson && nextPhase && (
-              <span className="phase-chip" style={{ background: `${nextPhase.color}18`, color: nextPhase.color }}>
+              <span className="phase-chip phase-tint" style={phaseTint(nextPhase)}>
                 {nextPhase.short}
               </span>
             )}

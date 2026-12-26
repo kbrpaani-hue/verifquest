@@ -9,6 +9,7 @@
  *   node server.mjs            start on http://localhost:4173 and open the browser
  *   node server.mjs --no-open  start without opening the browser
  *   PORT=5000 node server.mjs  use a different port
+ *   VQ_DATA_DIR=/tmp/x node server.mjs   store progress.json somewhere else (tests use this)
  *
  * No dependencies — Node.js built-ins only. Binds to localhost only.
  */
@@ -21,7 +22,8 @@ import { spawn } from 'node:child_process';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.join(ROOT, 'dist');
-const DATA_DIR = path.join(ROOT, 'data');
+// VQ_DATA_DIR lets automated tests use a throwaway folder instead of your real progress.
+const DATA_DIR = process.env.VQ_DATA_DIR ? path.resolve(process.env.VQ_DATA_DIR) : path.join(ROOT, 'data');
 const DATA_FILE = path.join(DATA_DIR, 'progress.json');
 const HOST = '127.0.0.1';
 const PORT = Number.parseInt(process.env.PORT ?? '', 10) || 4173;
@@ -125,7 +127,7 @@ function normalizeProgress(raw) {
     version: 1,
     startDate: typeof raw.startDate === 'string' && DATE_RE.test(raw.startDate) ? raw.startDate : '2027-01-01',
     dailyGoalMinutes: num(raw.dailyGoalMinutes, 15, 720, 150),
-    theme: raw.theme === 'dark' ? 'dark' : 'light',
+    theme: raw.theme === 'light' ? 'light' : 'dark',
     lessons,
     quizzes,
     flashcards,

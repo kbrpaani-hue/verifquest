@@ -11,7 +11,11 @@
     "test": "vitest run",
     "start": "node server.mjs",
     "apk": "node android/build-apk.mjs",
-    "deploy": "node scripts/deploy-pages.mjs"
+    "deploy": "node scripts/deploy-pages.mjs",
+    "lint": "oxlint src scripts tests --deny-warnings",
+    "test:e2e": "node tests/e2e/run.mjs",
+    "test:a11y": "node tests/e2e/a11y.mjs",
+    "lighthouse": "node scripts/lighthouse-audit.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.94.0",
@@ -22,6 +26,9 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "axe-core": "^4.14.1",
+    "lighthouse": "^13.9.1",
+    "oxlint": "^1.99.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"

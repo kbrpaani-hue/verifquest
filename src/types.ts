@@ -49,6 +49,8 @@ export interface Phase {
   topics: string[];
   milestone: string;
   color: string;
+  /** Darker shade of `color` used for tinted text/badges in the light theme (WCAG AA contrast). */
+  colorInk: string;
   icon: PhaseIconKey;
 }
 

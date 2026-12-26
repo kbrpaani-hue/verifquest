@@ -18,11 +18,13 @@ import {
   CheckCircle2,
   AlertTriangle,
   RotateCcw,
+  Copy,
+  ClipboardPaste,
 } from 'lucide-react';
 import { useProgress } from '../state/ProgressContext';
 import { DEFAULT_START_DATE } from '../state/ProgressContext';
 import { dateKey, formatMinutes, parseDateKey } from '../lib/logic';
-import { exportBackupNatively, isNativeApp } from '../lib/native';
+import { copyText, exportBackupNatively, isNativeApp } from '../lib/native';
 import { FLASHCARDS, LESSONS } from '../data';
 
 const GOAL_PRESETS = [90, 120, 150, 180, 240];
@@ -43,6 +45,8 @@ export function Settings() {
   const [importMsg, setImportMsg] = useState<{ ok: boolean; message: string } | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [savedFlash, setSavedFlash] = useState<string | null>(null);
+  const [showPaste, setShowPaste] = useState(false);
+  const [pasteText, setPasteText] = useState('');
 
   const startLabel = parseDateKey(state.startDate).toLocaleDateString('en-GB', {
     weekday: 'long',
@@ -85,6 +89,31 @@ export function Settings() {
     if (fileRef.current) fileRef.current.value = '';
   }
 
+  // Lightweight device-to-device handoff without any account or cloud:
+  // copy the backup JSON here, paste it into VerifQuest on the other device.
+  async function copyBackup() {
+    const ok = await copyText(JSON.stringify(state));
+    setSavedFlash(
+      ok
+        ? 'Backup copied — paste it on your other device.'
+        : 'Clipboard is blocked here — use Export backup instead.',
+    );
+    window.setTimeout(() => setSavedFlash(null), 3500);
+  }
+
+  function importPasted() {
+    if (!pasteText.trim()) {
+      setImportMsg({ ok: false, message: 'Paste a VerifQuest backup first.' });
+      return;
+    }
+    const res = importState(pasteText);
+    setImportMsg(res);
+    if (res.ok) {
+      setPasteText('');
+      setShowPaste(false);
+    }
+  }
+
   const totalQuestions = LESSONS.reduce((s, l) => s + l.quiz.length, 0);
 
   return (
@@ -96,7 +125,7 @@ export function Settings() {
             <CalendarDays size={20} />
           </div>
           <div>
-            <h3 className="card-title">Schedule</h3>
+            <h2 className="card-title">Schedule</h2>
             <p className="card-sub">
               The day your program starts, and how many minutes you aim for each day.
             </p>
@@ -170,7 +199,7 @@ export function Settings() {
             <Sun size={20} />
           </div>
           <div>
-            <h3 className="card-title">Appearance</h3>
+            <h2 className="card-title">Appearance</h2>
             <p className="card-sub">Pick whichever keeps you reading comfortably for two hours.</p>
           </div>
         </div>
@@ -225,7 +254,7 @@ export function Settings() {
             <HardDrive size={20} />
           </div>
           <div>
-            <h3 className="card-title">Your data</h3>
+            <h2 className="card-title">Your data</h2>
             <p className="card-sub">
               Everything stays on your device — no account, no cloud. Back it up or move it between devices.
             </p>
@@ -250,9 +279,9 @@ export function Settings() {
               <div>
                 <strong>Saved on this device</strong>
                 <p className="muted small">
-                  Progress is stored privately in the app on this phone. Use <strong>Export backup</strong> to save a
-                  copy to <code className="inline-code">Downloads/VerifQuest</code>, or import a backup from another
-                  device.
+                  Progress is stored privately in the app on this phone. Use <strong>Export backup</strong> or{' '}
+                  <strong>Copy backup</strong> to move it to another device, and <strong>Import backup</strong> or{' '}
+                  <strong>Import from text</strong> to bring progress in.
                 </p>
               </div>
             </>
@@ -262,9 +291,9 @@ export function Settings() {
               <div>
                 <strong>Saved in this browser only</strong>
                 <p className="muted small">
-                  The disk API is not reachable right now, so progress is stored in this browser’s local storage.
-                  Export a backup regularly, or launch the app with <code className="inline-code">start.bat</code> (or{' '}
-                  <code className="inline-code">node server.mjs</code>) to enable disk sync.
+                  Progress is stored in this browser’s local storage. Copy or export a backup regularly to move it to
+                  another device, or launch the desktop app with <code className="inline-code">start.bat</code> to
+                  enable disk sync.
                 </p>
               </div>
             </>
@@ -277,6 +306,18 @@ export function Settings() {
           </button>
           <button type="button" className="btn btn-secondary" onClick={() => fileRef.current?.click()}>
             <Upload size={16} /> Import backup
+          </button>
+          <button type="button" className="btn btn-secondary" onClick={() => void copyBackup()}>
+            <Copy size={16} /> Copy backup
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            aria-expanded={showPaste}
+            aria-controls="paste-backup-panel"
+            onClick={() => setShowPaste((v) => !v)}
+          >
+            <ClipboardPaste size={16} /> Import from text
           </button>
           <input
             ref={fileRef}
@@ -292,6 +333,35 @@ export function Settings() {
             </span>
           )}
         </div>
+        {showPaste && (
+          <div className="paste-import" id="paste-backup-panel">
+            <label htmlFor="paste-backup">Paste backup text from another device</label>
+            <textarea
+              id="paste-backup"
+              className="paste-area"
+              rows={4}
+              value={pasteText}
+              onChange={(e) => setPasteText(e.target.value)}
+              placeholder='{"version":1,"startDate":"2027-01-01", ...}'
+              spellCheck={false}
+            />
+            <div className="settings-actions">
+              <button type="button" className="btn btn-primary btn-sm" onClick={importPasted}>
+                <Upload size={15} /> Import pasted backup
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => {
+                  setShowPaste(false);
+                  setPasteText('');
+                }}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
         {importMsg && (
           <div className={`inline-msg-box ${importMsg.ok ? 'ok' : 'bad'}`} role="status">
             {importMsg.ok ? <CheckCircle2 size={16} /> : <AlertTriangle size={16} />}
@@ -339,7 +409,7 @@ export function Settings() {
             <Info size={20} />
           </div>
           <div>
-            <h3 className="card-title">About VerifQuest</h3>
+            <h2 className="card-title">About VerifQuest</h2>
             <p className="card-sub">Version 1.0 — an offline-first study companion for the zero → DV engineer path.</p>
           </div>
         </div>

@@ -1,5 +1,5 @@
 /* VerifQuest service worker — caches the app shell, fonts and the hashed JS/CSS bundle so the browser version opens offline. */
-const CACHE = 'verifquest-v2';
+const CACHE = 'verifquest-v3';
 const CORE = [
   './',
   './index.html',
@@ -24,7 +24,17 @@ self.addEventListener('install', (event) => {
       try {
         const html = await (await cache.match('./index.html')).text();
         const assets = [...new Set([...html.matchAll(/(?:src|href)="\.\/(assets\/[^"]+)"/g)].map((m) => './' + m[1]))];
-        if (assets.length) await cache.addAll(assets);
+        if (assets.length) {
+          await cache.addAll(assets);
+          // Drop bundles from older deployments so the cache never grows without bound.
+          const scope = self.registration.scope;
+          const keep = new Set(assets.map((a) => new URL(a, scope).href));
+          for (const request of await cache.keys()) {
+            if (new URL(request.url).pathname.includes('/assets/') && !keep.has(request.url)) {
+              await cache.delete(request);
+            }
+          }
+        }
       } catch {
         /* app still works online; hashed assets are cached on first use instead */
       }
@@ -54,8 +64,10 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put('./index.html', copy));
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE).then((cache) => cache.put('./index.html', copy));
+          }
           return response;
         })
         .catch(() => caches.match('./index.html')),

@@ -242,7 +242,7 @@ function GateExplorer() {
       <section className="card gate-panel">
         <div className="card-head">
           <div>
-            <h3 className="card-title">Gate Explorer</h3>
+            <h2 className="card-title">Gate Explorer</h2>
             <p className="card-sub">
               Pick a gate, flip the inputs, and watch the output and truth table update live.
             </p>
@@ -250,7 +250,7 @@ function GateExplorer() {
           <span className="badge badge-primary">{GATE_EXPR[gate]}</span>
         </div>
 
-        <div className="gate-chips" role="tablist" aria-label="Choose a logic gate">
+        <div className="gate-chips" role="group" aria-label="Choose a logic gate">
           {GATES.map((g) => (
             <button
               key={g}
@@ -283,7 +283,7 @@ function GateExplorer() {
       <section className="card truth-panel">
         <div className="card-head">
           <div>
-            <h3 className="card-title">Truth table</h3>
+            <h2 className="card-title">Truth table</h2>
             <p className="card-sub">Click any row to load those inputs.</p>
           </div>
         </div>
@@ -327,7 +327,7 @@ function GateExplorer() {
         </div>
 
         <div className="gate-legend">
-          <h4 className="mini-title">How to read it</h4>
+          <h3 className="mini-title">How to read it</h3>
           <ul className="block-list">
             <li>
               A <strong>truth table</strong> lists every input combination and the output it produces. A gate with{' '}
@@ -403,7 +403,7 @@ function BaseConverter() {
       <section className="card base-panel">
         <div className="card-head">
           <div>
-            <h3 className="card-title">Number Base Converter</h3>
+            <h2 className="card-title">Number Base Converter</h2>
             <p className="card-sub">
               Type in any base and see all four at once. Spaces, commas and underscores are ignored.
             </p>
@@ -479,7 +479,7 @@ function BaseConverter() {
       <section className="card base-results">
         <div className="card-head">
           <div>
-            <h3 className="card-title">All bases</h3>
+            <h2 className="card-title">All bases</h2>
             <p className="card-sub">Click the copy icon to grab any value.</p>
           </div>
         </div>
@@ -510,7 +510,7 @@ function BaseConverter() {
           })}
         </div>
         <div className="gate-legend">
-          <h4 className="mini-title">Quick conversion recipes</h4>
+          <h3 className="mini-title">Quick conversion recipes</h3>
           <ul className="block-list">
             <li>
               <strong>Binary → hex:</strong> group bits in fours from the right, then map each group. <code className="inline-code">1010 1100</code> → <code className="inline-code">AC</code>.
@@ -528,9 +528,9 @@ function BaseConverter() {
       {result && (
         <section className="card base-bits-panel">
           <div className="bits-head">
-            <h3 className="card-title">
+            <h2 className="card-title">
               <Binary size={18} /> Bit view
-            </h3>
+            </h2>
             <span className="muted small">
               {result.bin.length} significant bit{result.bin.length === 1 ? '' : 's'} · zero-padded to {padded.length}
             </span>

@@ -1,9 +1,9 @@
 # VerifQuest — VLSI Verification Academy
 
 An offline-first study companion for going from **zero to VLSI verification engineer**.
-Built for a 2–3 hour/day plan starting **1 January 2027**, with 8 phases, 18 lessons, 100+ quiz
-questions, 49 flashcards, a logic-gate lab, a number-base converter, copy-ready Verilog/UVM snippets,
-and a focus timer that logs your study time.
+Built for a 2–3 hour/day plan starting **1 January 2027**, with 8 phases, **27 lessons**, **156 quiz
+questions**, **80 flashcards**, a logic-gate lab, a number-base converter, **18 copy-ready
+Verilog/SystemVerilog/SVA/UVM snippets**, and a focus timer that logs your study time.
 
 **Live website:** <https://kbrpaani-hue.github.io/verifquest/> — open it from any device (phone, tablet,
 laptop), no install and no account needed; it is also installable as a PWA and keeps working offline
@@ -42,8 +42,11 @@ Useful flags / environment variables:
 |---|---|
 | Don't auto-open the browser | `node server.mjs --no-open` |
 | Different port | `set PORT=4180 && node server.mjs` |
+| Store progress elsewhere (e.g. USB drive) | `set VQ_DATA_DIR=D:\vq-data && node server.mjs` |
 | Live-reload dev mode | `npm.cmd run dev` (Vite dev server; progress is saved in the browser only) |
-| Run tests | `npm.cmd test` |
+| Unit tests / lint | `npm.cmd test` · `npm.cmd run lint` |
+| End-to-end + accessibility tests | `npm.cmd run build && npm.cmd run test:e2e` (see [Testing](#testing--quality-gates)) |
+| Lighthouse (mobile + desktop) | `npm.cmd run lighthouse` |
 | Production build | `npm.cmd run build` |
 
 > **Note:** on Windows PowerShell, `npm` is often blocked by the execution policy — use `npm.cmd`.
@@ -52,7 +55,7 @@ Useful flags / environment variables:
 
 ## Android app (APK)
 
-A ready-to-install Android app is included: **`VerifQuest-1.0.0.apk`** (0.78 MB, in this folder).
+A ready-to-install Android app is included: **`VerifQuest-1.0.0.apk`** (0.84 MB, in this folder).
 
 It is a native WebView app (`com.verifquest.app`) with the entire study app bundled inside — no internet, no
 account, **zero Android permissions**.
@@ -72,6 +75,7 @@ account, **zero Android permissions**.
 | Copy buttons | Use the Android clipboard |
 | Settings → Export backup | Saves `verifquest-backup-YYYY-MM-DD.json` to **Downloads/VerifQuest** |
 | Settings → Import backup | Opens Android's file picker |
+| Settings → Copy backup / Import from text | Copies the backup as text, or restores from pasted text — handy when moving progress by chat/notes between phone, website and desktop |
 | Open EDA Playground / any external link | Opens in your phone's browser |
 | Back button | Goes back through the app's pages, then exits |
 
@@ -100,8 +104,12 @@ VerifQuest** icon in the address bar. It then opens in its own window with a des
 shortcut, and a service worker caches the app shell + fonts so it still opens offline.
 
 On the **public website** there is no local server, so progress is stored in the browser
-("Saved in browser"). Use **Settings → Export backup / Import backup** to move progress between the
-website, your desktop copy and your phone.
+("Saved in browser"). Use **Settings → Export backup / Import backup** (or **Copy backup / Import from
+text**) to move progress between the website, your desktop copy and your phone.
+
+The service worker cache is **`verifquest-v3`**: during install it reads `index.html`, precaches the
+hashed JS/CSS bundle plus the fonts and icons, so the very first offline visit already works, and it
+deletes hashed `/assets/*` files from older builds whenever a new version activates.
 
 ## Publish the website (GitHub Pages)
 
@@ -123,6 +131,13 @@ npm.cmd run deploy -- --skip-build    :: publish the existing dist/ as-is
 Windows Credential Manager. To publish to your own fork instead, set
 `VQ_PAGES_REMOTE=https://github.com/<you>/<repo>.git` (and optionally `VQ_PAGES_BRANCH`).
 
+**Automatic deploys (GitHub Actions):** `.github/workflows/ci.yml` runs on every push to `main` and
+every pull request. The **verify** job installs with `npm ci`, then runs lint → unit tests → build →
+all E2E suites (smoke, PWA/offline, Android bridge mode, axe accessibility) → Lighthouse mobile +
+desktop floors. On `main` (or manual *Run workflow*) the **deploy** job then pushes the verified
+`dist/` to `gh-pages` using the built-in `GITHUB_TOKEN`, so the live site always matches the latest
+green commit. Local `npm run deploy` still works and is what the workflow calls under the hood.
+
 ---
 
 ## What's inside
@@ -131,12 +146,12 @@ Windows Credential Manager. To publish to your own fork instead, set
 |---|---|
 | **Dashboard** | Countdown to kickoff (or "Day N"), next lesson, daily goal ring, today's plan checklist, roadmap progress, achievements |
 | **Roadmap** | All 8 phases with topics, lesson links, milestones and per-phase progress |
-| **Lessons** | 18 in-depth lessons with code, tables, callouts, per-lesson notes, auto-saved quiz and completion tracking |
-| **Quizzes & Cards** | Mixed challenge (10 random questions across all phases), per-phase practice quizzes, 49 flashcards with a mastery box system |
-| **Lab & Tools** | Live logic-gate explorer (SVG symbol, truth table, clickable inputs), binary/octal/decimal/hex converter with bit-weight view, searchable Verilog/SystemVerilog/SVA/UVM snippet library with copy buttons |
+| **Lessons** | 27 in-depth lessons (incl. UVM deep dives, UVM RAL, AXI4 deep dive, serial protocols, SVA & coverage cookbook, interview coding drills, UVM AXI-Lite capstone) with code, tables, callouts, per-lesson notes, auto-saved quiz and completion tracking |
+| **Quizzes & Cards** | Mixed challenge (10 random questions across all phases), per-phase practice quizzes (156 questions total, 6 per lesson), 80 flashcards with a mastery box system |
+| **Lab & Tools** | Live logic-gate explorer (SVG symbol, truth table, clickable inputs), binary/octal/decimal/hex converter with bit-weight view, searchable library of 18 Verilog/SystemVerilog/SVA/UVM snippets (incl. FIFO/AXI SVA checkers, transaction constraints & coverage, UVM RAL adapter, I2C/SPI/UART) with copy buttons |
 | **Focus Timer** | Pomodoro-style timer (15/25/45/60 min focus + short/long breaks), label, sound toggle, runs in background, logs completed sessions |
-| **Settings** | Start date (default 2027-01-01), daily goal (default 150 min), theme (**Dark · Silicon Bench** default, or **Light · Drafting Paper**), export/import JSON backup, reset |
-| **Sync** | Progress is saved to `data/progress.json` via the local server, and mirrored to browser `localStorage` as a fallback |
+| **Settings** | Start date (default 2027-01-01), daily goal (default 150 min), theme (**Dark · Silicon Bench** default, or **Light · Drafting Paper**), export/import JSON backup, **Copy backup / Import from text**, reset |
+| **Sync** | On `localhost`/`127.0.0.1` via `server.mjs`: saved to `data/progress.json`, mirrored to `localStorage`. On the public website: browser storage ("Saved in browser"). In the APK: device storage ("Saved on device") |
 
 Nothing is locked before the start date — you can preview Day 1, read lessons, take quizzes and get
 a head start whenever you like.
@@ -153,14 +168,14 @@ Protocol Pro, Getting Serious (2h), Ten-Hour Club (10h), Sharpshooter (90%+ accu
 
 | Phase | Weeks | Focus | Lessons |
 |---|---|---|---|
-| 1 · Setup & Orientation | Week 1 | What DV engineers do, tools, first simulation | Lab & First Simulation |
+| 1 · Setup & Orientation | Week 1 | What DV engineers do, tools, first simulation | 1 lesson |
 | 2 · Digital Electronics | Weeks 1–3 | Number systems, gates, K-maps, latches/flip-flops, counters, FSMs | 5 lessons |
 | 3 · Verilog HDL | Weeks 4–6 | Modules, combinational/sequential coding, testbenches | 3 lessons |
-| 4 · SystemVerilog for Verification | Weeks 7–10 | Data types, OOP, constrained random, coverage & assertions | 4 lessons |
-| 5 · Verification Methodology | Weeks 11–13 | Testbench architecture, scoreboards, regression | 1 lesson |
-| 6 · UVM | Weeks 14–19 | Components, phases, factory, config DB, TLM, sequences, agents, scoreboards | 2 lessons |
-| 7 · Protocols & Assertions | Weeks 20–24 | APB, AXI4/AXI4-Lite, SPI/UART/I2C, protocol SVA | 1 lesson |
-| 8 · Career & Interviews | Ongoing | Rapid-fire theory, live coding tasks, projects, resume, STAR stories | 1 lesson |
+| 4 · SystemVerilog for Verification | Weeks 7–10 | Data types, OOP, constrained random, functional coverage, SVA, deep-dive SVA & coverage | 5 lessons |
+| 5 · Verification Methodology | Weeks 11–13 | Testbench architecture, FIFO verification project, scoreboards, regression | 2 lessons |
+| 6 · UVM | Weeks 14–19 | UVM core, sequences & scoreboards, environment integration, UVM RAL | 4 lessons |
+| 7 · Protocols & Assertions | Weeks 20–24 | APB, AXI4 deep dive, SPI/UART/I2C deep dive, protocol SVA & coverage cookbook | 4 lessons |
+| 8 · Career & Interviews | Ongoing | Theory, interview coding drills, portfolio, UVM AXI-Lite capstone | 3 lessons |
 
 Companion notes live one folder up: `roadmap-vlsi-verification.md`, `lesson-01-digital-foundations.md`
 and `week-01-plan.md`.
@@ -174,16 +189,23 @@ data/progress.json      ← source of truth while running via server.mjs (writte
 localStorage            ← mirror in the browser, used automatically if the disk API is unreachable
 ```
 
-In the **Android APK** there is no disk server: progress lives in the app's local storage on the phone
-("Saved on device"). On the **public website** there is no disk API either, so progress lives in the
-browser ("Saved in browser"). Use **Export backup** in Settings to write a JSON copy (to `Downloads/VerifQuest`
-in the APK, or your browser's Downloads on the website); backups move freely between phone, website and desktop.
+Which storage is used is decided at runtime from the page's hostname and environment:
 
-- On load, the app compares the `updatedAt` timestamp of disk and browser copies and keeps the newer one.
-- **Settings → Your data** shows whether you are "Synced to disk" or "Saved in this browser only".
+| Where the app runs | Storage | Sidebar pill |
+|---|---|---|
+| `server.mjs` / `start.bat` on `localhost` / `127.0.0.1` (browser, incl. installed PWA) | Disk API + `localStorage` mirror | **Saved to disk** |
+| Public website (`kbrpaani-hue.github.io`), dev server, any other static host | `localStorage` only — no `/api/progress` request is made | **Saved in browser** |
+| Android APK (WebView with the `VerifQuestAndroid` bridge) | `localStorage` on the phone — no disk-API probe at all | **Saved on device** |
+
+- On load under `server.mjs`, the app compares the `updatedAt` timestamp of disk and browser copies and keeps the newer one.
+- **Settings → Your data** shows whether you are synced to disk or saved in the browser/device only.
+- Use **Export backup** (file) or **Copy backup** (text) in Settings to move progress between the phone,
+  the public website and the desktop app — **Import backup** / **Import from text** restores it.
 - Use **Export backup** regularly if you switch between `server.mjs` and the dev server, since
   `npm run dev` (port 5173) cannot reach the API on port 4173 and stores data in the browser only.
 - **Reset** returns everything to defaults. Export first if unsure.
+- An error boundary wraps the app, so an unexpected rendering error shows a friendly recovery screen
+  (reload, or reset local data) instead of a blank page.
 
 You can edit `data/progress.json` by hand if you ever need to, but the app sanitises incoming data:
 unknown fields are dropped, out-of-range values are clamped.
@@ -197,6 +219,9 @@ verifquest/
 ├─ start.bat                one-click launcher (builds if needed, starts server, opens browser)
 ├─ server.mjs               zero-dependency Node server: static dist/ + /api/progress → data/progress.json
 ├─ scripts/deploy-pages.mjs npm run deploy — publishes dist/ to GitHub Pages (gh-pages branch)
+├─ scripts/lighthouse-audit.mjs  npm run lighthouse — mobile + desktop Lighthouse against dist/ (or VQ_LIGHTHOUSE_URL)
+├─ tests/e2e/               raw-CDP end-to-end suites (smoke, pwa, native, a11y, live, run.mjs)
+├─ .github/workflows/ci.yml CI: lint → unit → build → E2E → Lighthouse, then deploy gh-pages on main
 ├─ VerifQuest-1.0.0.apk     signed Android app (built by android/build-apk.mjs)
 ├─ android/
 │  ├─ build-apk.mjs         APK pipeline: web build → aapt2 → javac → d8 → jar → zipalign → apksigner
@@ -211,7 +236,7 @@ verifquest/
 │  ├─ icons/                app icon — chip + check mark (SVG + PNGs for PWA/Android)
 │  ├─ fonts/                self-hosted offline typefaces (IBM Plex Sans, Space Grotesk, JetBrains Mono)
 │  ├─ manifest.webmanifest  PWA manifest
-│  └─ sw.js                 service worker (offline app shell + fonts for the browser build)
+│  └─ sw.js                 service worker v3 (install-time precache of hashed JS/CSS + fonts + icons, stale asset purge)
 ├─ data/progress.json       your saved progress (created on first run)
 ├─ index.html
 ├─ src/
@@ -224,19 +249,22 @@ verifquest/
 │  │  ├─ logic.ts (+ test)    gates, base conversion, date/streak helpers
 │  │  ├─ stats.ts (+ test)    derived stats
 │  │  ├─ achievements.ts      achievement definitions
+│  │  ├─ phase.ts             phase tint helpers (accessible chip colours per phase)
 │  │  ├─ native.ts            bridge to the Android app (clipboard, backup export)
 │  │  └─ router.ts            tiny hash router
 │  ├─ data/
 │  │  ├─ phases.ts, weekPlan.ts, flashcards.ts, snippets.ts
-│  │  ├─ lessons/phase01.ts, phase23.ts, phase47.ts
+│  │  ├─ lessons/phase01.ts, phase23.ts, phase47.ts, deepdive-{foundation,uvm,protocols,career}.ts
+│  │  ├─ content.test.ts      integrity test: 27 lessons, 156 questions, 80 cards, 18 snippets, unique IDs
 │  │  └─ index.ts             curriculum aggregator
-│  ├─ components/           Layout, Blocks, CodeBlock, QuizRunner, ProgressRing, RichText
+│  ├─ components/           Layout, Blocks, CodeBlock, QuizRunner, ProgressRing, RichText, ErrorBoundary
 │  ├─ pages/                Dashboard, Roadmap, Lessons, LessonDetail, Practice, Lab, Focus, Settings
-│  └─ styles/               CSS partials (design tokens, layout, pages, learn, practice, lab, focus, settings)
+│  └─ styles/               CSS partials (fonts + metric-matched fallbacks, tokens, layout, pages, learn, practice, lab, focus, settings)
 └─ dist/                    production build served by server.mjs
 ```
 
-Tech: **Vite + React 19 + TypeScript** (strict), `lucide-react` icons, hand-written CSS.
+Tech: **Vite + React 19 + TypeScript** (strict), `lucide-react` icons, hand-written CSS. Dev tooling:
+Vitest, oxlint, axe-core, Lighthouse and the dependency-free CDP E2E harness.
 
 **Design — "Silicon Bench" (ECE / VLSI instrument theme):** a deep-navy PCB substrate with a grid
 backplane, signal-cyan (`#22d3ee`) and copper (`#f6b95a`) accents, LED-bus progress bars, notched
@@ -244,6 +272,49 @@ instrument panels and mono micro-labels. The default **Dark · Silicon Bench** t
 benchtop logic analyser; **Light · Drafting Paper** is a datasheet/blueprint variant. Typography is
 self-hosted for offline use (IBM Plex Sans, Space Grotesk, JetBrains Mono in `public/fonts/`, SIL OFL).
 All artwork (hero PCB/die circuit, brand chip mark, app icons) is inline SVG.
+
+---
+
+## Testing & quality gates
+
+Every suite runs locally and in GitHub Actions (`.github/workflows/ci.yml`). Run `npm.cmd run build`
+first so the E2E suites test the current production bundle in `dist/`.
+
+| Command | What it checks |
+|---|---|
+| `npm.cmd test` | Vitest — study logic (`logic.ts`, `stats.ts`) **and** content integrity (`content.test.ts`: 27 lessons, contiguous orders, 156 quiz questions with valid answer indexes, 80 flashcards, 18 snippets, unique IDs, all phases covered). 36 tests. |
+| `npm.cmd run lint` | oxlint over `src`, `scripts`, `tests` with `--deny-warnings`. |
+| `npm.cmd run build` | `tsc --noEmit` (strict TypeScript 7) + Vite production bundle. |
+| `npm.cmd run test:e2e` | All local E2E suites below, sequentially, with a PASS/FAIL summary. `--only smoke,pwa` runs a subset. |
+| `npm.cmd run test:a11y` | Just the axe-core accessibility audit (also part of `test:e2e`). |
+| `npm.cmd run test:e2e -- --live` | Everything above **plus** `tests/e2e/live.mjs`, which verifies the deployed GitHub Pages site (or `VQ_SITE_URL=https://…`). |
+| `npm.cmd run lighthouse` | Lighthouse mobile + desktop against `dist/` served with gzip on a static host; fails if a category is below its floor. Set `VQ_LIGHTHOUSE_URL=https://kbrpaani-hue.github.io/verifquest/` to audit the live HTTPS site (HTTPS-only audits are enforced in that mode). |
+
+**E2E suites** (`tests/e2e/`, raw Chrome DevTools Protocol over Node 24's built-in WebSocket/fetch —
+no Playwright/Puppeteer dependency; Chrome/Chromium/Edge is auto-detected, override with `CHROME_PATH`):
+
+| Suite | Checks |
+|---|---|
+| `smoke.mjs` (53 checks) | Boots `server.mjs` with a throwaway `VQ_DATA_DIR`: 27 lesson cards, 156 quiz questions across quizzes, 80-card flashcard deck, theme toggle, Settings copy-backup / paste-import (incl. invalid input rejection), `data/progress.json` disk sync, mobile layout, all 27 lesson pages with no horizontal overflow, clean console/network. |
+| `pwa.mjs` (14 checks) | Serves `dist/` as a plain static host (no `/api`): manifest + icons, service worker active with only `verifquest-v3`, install-time precache contains the current hashed JS/CSS and fonts, first-visit offline reload, deep-dive lesson offline, and **no `/api/progress` request** from a static host. |
+| `native.mjs` (18 checks) | Emulates the Android WebView (`window.VerifQuestAndroid` bridge + asset server): "Saved on device", clipboard/export via the bridge, paste-import, mobile overflow on 9 routes, clean console. |
+| `a11y.mjs` (39 checks) | axe-core across **39 audits** — 13 routes in both themes on desktop (dashboard, lessons, normal + deep-dive lessons, practice, 3 lab tabs, focus, roadmap, settings) plus Settings paste panel and Focus running states, and 5 routes on mobile in both themes — with **0 violation nodes** in total. Writes `vq-a11y-report.json` to the OS temp folder. |
+| `live.mjs` | Fresh-profile run against the live site: SW v3 + scope, 27 lessons, UVM RAL deep dive, snippets, 80 flashcards, roadmap RAL + capstone, paste-import round trip, session-2 first-visit offline, zero 4xx/console errors. |
+
+**Latest local results (before publishing this revision):**
+
+- Lighthouse (gzip static host, same conditions as GitHub Pages): **mobile 100 / 100 / 100 / 100**,
+  **desktop 100 / 100 / 100 / 100** (Performance / Accessibility / Best Practices / SEO); mobile
+  FCP 0.9 s · LCP 0.9 s · TBT 10 ms · CLS 0; desktop FCP 0.4 s · LCP 0.4 s · TBT 0 ms · CLS 0.
+- Performance details that keep it there: fonts are preloaded and paired with metric-matched
+  fallback `@font-face`s (`src/styles/fonts.css`) so swapping to the web fonts does not reflow text
+  (CLS stays 0), and static-host mode starts `ready` on the first render so the loading card never
+  flashes before the real page.
+- `npm test` 36/36 · `npm run lint` clean · E2E 4/4 suites (53 + 14 + 18 + 39 checks) · axe 0 nodes.
+
+CI floors in `scripts/lighthouse-audit.mjs`: mobile Performance ≥ 90, desktop ≥ 95, Accessibility
+100, Best Practices ≥ 95, SEO ≥ 95. Reports (JSON + HTML) and the axe report are uploaded as CI
+artifacts; locally they are written to the OS temp folder (`vq-lighthouse/`, `vq-a11y-report.json`).
 
 ---
 

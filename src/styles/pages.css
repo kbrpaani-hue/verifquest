@@ -671,8 +671,20 @@
   border-color: color-mix(in srgb, var(--primary) 32%, var(--border));
 }
 
+/* Locked achievements stay readable: dim the icon only (no opacity on text, which would
+   fail contrast in the light theme) and mark the tile with a dashed border instead. */
 .ach-tile.locked {
-  opacity: 0.62;
+  background: var(--surface-2);
+  border-style: dashed;
+}
+
+.ach-tile.locked .ach-icon {
+  opacity: 0.55;
+}
+
+.ach-tile.locked .ach-title {
+  color: var(--text-2);
+  font-weight: 600;
 }
 
 .ach-icon {

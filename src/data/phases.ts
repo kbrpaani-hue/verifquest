@@ -12,6 +12,7 @@ export const PHASES: Phase[] = [
     topics: ['What DV engineers do', 'RTL vs testbench', 'EDA Playground', 'Icarus + GTKWave', 'Your first simulation'],
     milestone: 'Run your first Verilog simulation and see its output + waveform.',
     color: '#6366f1',
+    colorInk: '#3730a3',
     icon: 'rocket',
   },
   {
@@ -25,6 +26,7 @@ export const PHASES: Phase[] = [
     topics: ['Number systems', 'Logic gates', 'Boolean algebra', 'K-maps', 'Combinational blocks', 'Latches & flip-flops', 'Setup / hold', 'Counters', 'FSMs'],
     milestone: 'Solve 25 digital design problems and design a traffic-light FSM on paper.',
     color: '#0ea5e9',
+    colorInk: '#075985',
     icon: 'cpu',
   },
   {
@@ -38,6 +40,7 @@ export const PHASES: Phase[] = [
     topics: ['Modules & ports', 'assign / always', 'Blocking vs non-blocking', 'always_comb / always_ff', 'Testbench anatomy', 'Self-checking', 'RTL projects'],
     milestone: '5–6 working RTL + testbench projects (adder, MUX, counter, shift register, ALU, FIFO).',
     color: '#8b5cf6',
+    colorInk: '#5b21b6',
     icon: 'code',
   },
   {
@@ -47,10 +50,11 @@ export const PHASES: Phase[] = [
     short: 'SystemVerilog',
     weeks: 'Weeks 7–10',
     summary:
-      'The verification language. Classes and OOP, randomisation and constraints, functional coverage and SystemVerilog Assertions — the four pillars of a modern testbench.',
-    topics: ['Data types & arrays', 'Interfaces', 'Classes & OOP', 'rand / randc', 'Constraints', 'Covergroups', 'SVA assertions'],
-    milestone: 'Write a class-based constrained-random testbench with coverage for an ALU or FIFO.',
+      'The verification language. Classes and OOP, randomisation and constraints, functional coverage and SystemVerilog Assertions — then real SVA checker libraries, coverage closure and assertion debugging.',
+    topics: ['Data types & arrays', 'Interfaces', 'Classes & OOP', 'rand / randc', 'Constraints', 'Covergroups', 'SVA assertions', 'SVA & coverage in practice'],
+    milestone: 'Write a class-based constrained-random testbench with coverage and a bound SVA checker for an ALU or FIFO.',
     color: '#d946ef',
+    colorInk: '#86198f',
     icon: 'boxes',
   },
   {
@@ -60,10 +64,11 @@ export const PHASES: Phase[] = [
     short: 'Methodology',
     weeks: 'Weeks 11–13',
     summary:
-      'Stop testing by hand. Build layered, self-checking testbenches with drivers, monitors and scoreboards, and run a coverage-driven verification loop.',
-    topics: ['Testbench architecture', 'Driver & monitor', 'Scoreboard', 'Directed vs random', 'Coverage closure', 'Verification plan'],
-    milestone: 'Build a fully self-checking SystemVerilog testbench for a synchronous FIFO.',
+      'Stop testing by hand. Build layered, self-checking testbenches with drivers, monitors, reference models and scoreboards, run a coverage-driven loop and prove your bench with bug injection.',
+    topics: ['Testbench architecture', 'Driver & monitor', 'Scoreboard', 'Directed vs random', 'Coverage closure', 'Verification plan', 'FIFO verification project', 'Bug injection'],
+    milestone: 'Build a fully self-checking testbench for a synchronous FIFO, close coverage and catch injected bugs.',
     color: '#f59e0b',
+    colorInk: '#92400e',
     icon: 'shield',
   },
   {
@@ -73,10 +78,11 @@ export const PHASES: Phase[] = [
     short: 'UVM',
     weeks: 'Weeks 14–19',
     summary:
-      'The industry-standard methodology. Learn components and phases, the factory, config DB, TLM, agents, sequences and scoreboards — the core of every DV interview.',
-    topics: ['uvm_component vs uvm_object', 'Phases', 'Factory', 'uvm_config_db', 'TLM ports', 'Sequence → sequencer → driver', 'Monitor & scoreboard', 'Virtual sequences'],
-    milestone: 'Build a UVM testbench for an APB or AXI-Lite slave with scoreboard + coverage.',
+      'The industry-standard methodology. Learn components and phases, the factory, config DB, TLM, agents, sequences, scoreboards and the Register Abstraction Layer (RAL) — the core of every DV interview.',
+    topics: ['uvm_component vs uvm_object', 'Phases', 'Factory', 'uvm_config_db', 'TLM ports', 'Sequence → sequencer → driver', 'Monitor & scoreboard', 'Virtual sequences', 'Agent & env integration', 'UVM RAL'],
+    milestone: 'Build a UVM testbench for an APB or AXI4-Lite slave with agent, RAL, scoreboard + coverage.',
     color: '#10b981',
+    colorInk: '#065f46',
     icon: 'layers',
   },
   {
@@ -86,10 +92,11 @@ export const PHASES: Phase[] = [
     short: 'Protocols',
     weeks: 'Weeks 20–24',
     summary:
-      'Real chips talk over protocols. Verify APB and AXI-Lite systematically, write protocol assertions, and learn the handshakes behind SPI, UART, I2C and AXI4.',
-    topics: ['APB', 'AXI4-Lite', 'AXI4 channels & bursts', 'SPI / I2C / UART', 'Protocol SVA', 'CDC basics'],
-    milestone: 'Full UVM verification project on an AXI-Lite slave with coverage report and protocol SVA.',
+      'Real chips talk over protocols. Verify APB and AXI4-Lite systematically, master AXI4 bursts/IDs/ordering, model UART, SPI and I2C, and build a reusable SVA + coverage cookbook for protocols.',
+    topics: ['APB', 'AXI4-Lite', 'AXI4 bursts, IDs & ordering', 'UART / SPI / I2C in depth', 'Protocol SVA', 'Coverage cookbook', 'CDC basics'],
+    milestone: 'Full UVM verification project on an AXI4-Lite slave with coverage report and protocol SVA.',
     color: '#14b8a6',
+    colorInk: '#115e59',
     icon: 'plug',
   },
   {
@@ -99,10 +106,11 @@ export const PHASES: Phase[] = [
     short: 'Career',
     weeks: 'Ongoing',
     summary:
-      'Turn skills into offers. Scripting, Git, resume and portfolio, the interview questions that actually get asked, and a plan to apply with confidence.',
-    topics: ['Python & Makefile', 'Git portfolio', 'Resume & projects', 'Interview Q&A', 'Debugging stories', 'Applications'],
-    milestone: 'Resume ready, 50 interview questions practised, and applications going out.',
+      'Turn skills into offers. Scripting, Git, resume and portfolio, live coding drills, the interview questions that actually get asked, and a complete UVM AXI4-Lite capstone project to prove it.',
+    topics: ['Python & Makefile', 'Git portfolio', 'Resume & projects', 'Live coding drills', 'Interview Q&A', 'Debugging stories', 'UVM AXI4-Lite capstone', 'Applications'],
+    milestone: 'Resume ready, live coding drills practised, AXI4-Lite capstone shipped, and applications going out.',
     color: '#64748b',
+    colorInk: '#334155',
     icon: 'briefcase',
   },
 ];

@@ -16,6 +16,7 @@ import { PHASE_MAP } from '../data/phases';
 import { useProgress } from '../state/ProgressContext';
 import { Blocks } from '../components/Blocks';
 import { QuizRunner } from '../components/QuizRunner';
+import { phaseTint } from '../lib/phase';
 
 function NotesCard({ lessonId }: { lessonId: string }) {
   const { state, saveNotes } = useProgress();
@@ -137,10 +138,7 @@ export function LessonDetail({ lessonId }: { lessonId: string }) {
         <article className="lesson-main">
           <header className="lesson-header">
             <div className="lesson-header-chips">
-              <span
-                className="phase-chip"
-                style={{ background: `${phase.color}18`, color: phase.color }}
-              >
+              <span className="phase-chip phase-tint" style={phaseTint(phase)}>
                 {phase.short}
               </span>
               <span className="muted small">
@@ -218,7 +216,7 @@ export function LessonDetail({ lessonId }: { lessonId: string }) {
           </nav>
         </article>
 
-        <aside className="lesson-aside">
+        <aside className="lesson-aside" aria-label="Lesson progress and notes">
           <div className="card aside-card">
             <h3 className="aside-title">Lesson progress</h3>
             <button

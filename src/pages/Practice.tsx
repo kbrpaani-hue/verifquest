@@ -20,6 +20,7 @@ import {
 } from '../data';
 import { PHASE_MAP } from '../data/phases';
 import { useProgress } from '../state/ProgressContext';
+import { phaseTint } from '../lib/phase';
 import { QuizRunner, type QuizQuestionLite } from '../components/QuizRunner';
 import { shuffle } from '../lib/logic';
 import type { Flashcard } from '../types';
@@ -156,7 +157,7 @@ function QuizHub() {
           return (
             <div key={phase.id} className="card quiz-card">
               <div className="quiz-card-top">
-                <span className="phase-chip" style={{ background: `${phase.color}18`, color: phase.color }}>
+                <span className="phase-chip phase-tint" style={phaseTint(phase)}>
                   {phase.short}
                 </span>
                 <span className="muted small">
@@ -342,7 +343,7 @@ function FlashcardDeck() {
           </div>
           <div className={`flash-card${revealed ? ' revealed' : ''}`}>
             <div className="flash-card-head">
-              <span className="phase-chip" style={{ background: `${cardPhase.color}18`, color: cardPhase.color }}>
+              <span className="phase-chip phase-tint" style={phaseTint(cardPhase)}>
                 {cardPhase.short}
               </span>
               <span className={`flash-box box-${box}`}>

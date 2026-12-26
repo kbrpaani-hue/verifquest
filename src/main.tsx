@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { ProgressProvider } from './state/ProgressContext';
 import { TimerProvider } from './state/TimerContext';
 import { isNativeApp } from './lib/native';
@@ -8,11 +9,13 @@ import './styles.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <ProgressProvider>
-      <TimerProvider>
-        <App />
-      </TimerProvider>
-    </ProgressProvider>
+    <ErrorBoundary>
+      <ProgressProvider>
+        <TimerProvider>
+          <App />
+        </TimerProvider>
+      </ProgressProvider>
+    </ErrorBoundary>
   </StrictMode>,
 );
 

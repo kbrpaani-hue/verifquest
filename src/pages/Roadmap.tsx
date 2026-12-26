@@ -20,6 +20,7 @@ import { LESSONS, PHASES, lessonsByPhase } from '../data';
 import { PHASE_MAP } from '../data/phases';
 import { useProgress } from '../state/ProgressContext';
 import { LESSON_MAP } from '../data';
+import { phaseTint } from '../lib/phase';
 
 const PHASE_ICON: Record<string, LucideIcon> = {
   rocket: Rocket,
@@ -95,7 +96,7 @@ export function Roadmap() {
                     <h3 className="phase-card-title">{phase.title}</h3>
                   </div>
                   <div className="phase-card-status">
-                    <span className="badge" style={{ background: `${phase.color}18`, color: phase.color }}>
+                    <span className="badge phase-tint" style={phaseTint(phase)}>
                       {ps?.completed ?? 0}/{ps?.total ?? 0} lessons
                     </span>
                     {(ps?.percent ?? 0) === 100 && (
