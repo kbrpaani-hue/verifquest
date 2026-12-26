@@ -7,7 +7,7 @@ export interface Route {
   query: URLSearchParams;
 }
 
-const PAGES: PageId[] = ['dashboard', 'roadmap', 'lessons', 'practice', 'lab', 'focus', 'settings'];
+const PAGES: PageId[] = ['dashboard', 'roadmap', 'lessons', 'practice', 'lab', 'focus', 'login', 'settings'];
 
 export function parseHash(hash: string): Route {
   const clean = hash.replace(/^#\/?/, '');

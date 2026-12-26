@@ -8,8 +8,12 @@ import { LessonDetail } from './pages/LessonDetail';
 import { Practice } from './pages/Practice';
 import { Lab } from './pages/Lab';
 import { Focus } from './pages/Focus';
+import { Login } from './pages/Login';
 import { Settings } from './pages/Settings';
+import { LockScreen } from './pages/LockScreen';
+import { WelcomeScreen } from './pages/WelcomeScreen';
 import { useProgress } from './state/ProgressContext';
+import { useLock } from './state/LockContext';
 import { useTimer } from './state/TimerContext';
 import { LESSON_MAP } from './data';
 
@@ -20,12 +24,14 @@ const TITLES: Record<string, string> = {
   practice: 'Practice',
   lab: 'Lab & Tools',
   focus: 'Focus Timer',
+  login: 'Account & sync',
   settings: 'Settings',
 };
 
 export function App() {
   const route = useHashRoute();
-  const { ready } = useProgress();
+  const { ready, state } = useProgress();
+  const { locked } = useLock();
   const { running, mode } = useTimer();
 
   // Scroll to top when switching pages (lesson sub-navigation keeps its own handling).
@@ -37,6 +43,14 @@ export function App() {
 
   // Set a descriptive tab title when the timer is not driving it.
   useEffect(() => {
+    if (locked) {
+      document.title = 'Locked · VerifQuest';
+      return;
+    }
+    if (ready && !state.profile.onboarded) {
+      document.title = 'Welcome · VerifQuest';
+      return;
+    }
     if (running && mode === 'focus') return;
     const base = 'VerifQuest — VLSI Verification Academy';
     if (route.page === 'lessons' && route.lessonId) {
@@ -45,7 +59,11 @@ export function App() {
     } else {
       document.title = route.page === 'dashboard' ? base : `${TITLES[route.page]} · VerifQuest`;
     }
-  }, [route.page, route.lessonId, running, mode]);
+  }, [route.page, route.lessonId, running, mode, locked, ready, state.profile.onboarded]);
+
+  // Full-screen gates: a PIN lock always wins; a brand-new local profile gets the welcome screen.
+  if (locked) return <LockScreen />;
+  if (ready && !state.profile.onboarded) return <WelcomeScreen />;
 
   let content;
   switch (route.page) {
@@ -63,6 +81,9 @@ export function App() {
       break;
     case 'focus':
       content = <Focus />;
+      break;
+    case 'login':
+      content = <Login />;
       break;
     case 'settings':
       content = <Settings />;

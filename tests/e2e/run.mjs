@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Runs the VerifQuest end-to-end suites in order against the production build in dist/.
 //
-//   npm run test:e2e                smoke → pwa → native → a11y  (local, no network)
+//   npm run test:e2e                smoke → auth → pwa → native → a11y  (local, no network)
 //   npm run test:e2e -- --live      also verify the deployed GitHub Pages site
 //   npm run test:e2e -- --only pwa  run a subset (comma-separated names)
 //
@@ -33,6 +33,7 @@ if (onlyArg) {
 
 const ALL = [
   { name: 'smoke', file: 'smoke.mjs', desc: 'desktop app + disk sync' },
+  { name: 'auth', file: 'auth.mjs', desc: 'welcome, profile, PIN lock, cloud sign-in (mocked Supabase)' },
   { name: 'pwa', file: 'pwa.mjs', desc: 'static host, manifest, service worker, offline' },
   { name: 'native', file: 'native.mjs', desc: 'Android WebView bridge mode' },
   { name: 'a11y', file: 'a11y.mjs', desc: 'axe-core across routes and themes' },

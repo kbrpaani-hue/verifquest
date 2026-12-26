@@ -10,8 +10,12 @@ laptop), no install and no account needed; it is also installable as a PWA and k
 after the first visit.
 
 Everything runs locally on your computer — no account, no cloud, no internet required (except when
-you open EDA Playground to simulate). The same app is also published as an open website on GitHub
-Pages (see [Publish the website](#publish-the-website-github-pages)) and as an Android APK.
+you open EDA Playground to simulate). A **local profile** (name + badge) is set up on first launch,
+an optional **PIN lock** can gate the app on your device, and an optional **cloud sync** can keep
+progress in step across devices via your own free Supabase project — see
+[Profile, PIN lock & account sync](#profile-pin-lock--account-sync-login). The same app is also
+published as an open website on GitHub Pages (see
+[Publish the website](#publish-the-website-github-pages)) and as an Android APK.
 
 ---
 
@@ -44,6 +48,7 @@ Useful flags / environment variables:
 | Different port | `set PORT=4180 && node server.mjs` |
 | Store progress elsewhere (e.g. USB drive) | `set VQ_DATA_DIR=D:\vq-data && node server.mjs` |
 | Live-reload dev mode | `npm.cmd run dev` (Vite dev server; progress is saved in the browser only) |
+| Pre-fill cloud sync for a self-hosted build | `set VITE_SUPABASE_URL=https://<project>.supabase.co && set VITE_SUPABASE_ANON_KEY=<anon public key> && npm.cmd run build` (otherwise connect the project in the app — no rebuild needed) |
 | Unit tests / lint | `npm.cmd test` · `npm.cmd run lint` |
 | End-to-end + accessibility tests | `npm.cmd run build && npm.cmd run test:e2e` (see [Testing](#testing--quality-gates)) |
 | Lighthouse (mobile + desktop) | `npm.cmd run lighthouse` |
@@ -71,7 +76,10 @@ account, **zero Android permissions**.
 | Feature | Behaviour on Android |
 |---|---|
 | Lessons, quizzes, flashcards, roadmap, lab, focus timer | Full app, works completely offline |
+| First run | Welcome screen asks for a display name + badge (8 to pick from) — local only, no account |
 | Progress | Saved privately on the phone (localStorage); sidebar says **Saved on device** |
+| Device lock (PIN) | Optional 4–8 digit PIN asked every time the app opens (Settings → Device lock or the Account page); stored only as a salted PBKDF2 hash on the phone, never synced or included in backups |
+| Account & sync | Optional email one-time-code sign-in + cloud sync via your own free Supabase project (needs internet; everything else keeps working without it) |
 | Copy buttons | Use the Android clipboard |
 | Settings → Export backup | Saves `verifquest-backup-YYYY-MM-DD.json` to **Downloads/VerifQuest** |
 | Settings → Import backup | Opens Android's file picker |
@@ -107,7 +115,7 @@ On the **public website** there is no local server, so progress is stored in the
 ("Saved in browser"). Use **Settings → Export backup / Import backup** (or **Copy backup / Import from
 text**) to move progress between the website, your desktop copy and your phone.
 
-The service worker cache is **`verifquest-v3`**: during install it reads `index.html`, precaches the
+The service worker cache is **`verifquest-v4`**: during install it reads `index.html`, precaches the
 hashed JS/CSS bundle plus the fonts and icons, so the very first offline visit already works, and it
 deletes hashed `/assets/*` files from older builds whenever a new version activates.
 
@@ -133,7 +141,7 @@ Windows Credential Manager. To publish to your own fork instead, set
 
 **Automatic deploys (GitHub Actions):** `.github/workflows/ci.yml` runs on every push to `main` and
 every pull request. The **verify** job installs with `npm ci`, then runs lint → unit tests → build →
-all E2E suites (smoke, PWA/offline, Android bridge mode, axe accessibility) → Lighthouse mobile +
+all E2E suites (smoke, welcome/profile/PIN/cloud sign-in, PWA/offline, Android bridge mode, axe accessibility) → Lighthouse mobile +
 desktop floors. On `main` (or manual *Run workflow*) the **deploy** job then pushes the verified
 `dist/` to `gh-pages` using the built-in `GITHUB_TOKEN`, so the live site always matches the latest
 green commit. Local `npm run deploy` still works and is what the workflow calls under the hood.
@@ -150,8 +158,9 @@ green commit. Local `npm run deploy` still works and is what the workflow calls 
 | **Quizzes & Cards** | Mixed challenge (10 random questions across all phases), per-phase practice quizzes (156 questions total, 6 per lesson), 80 flashcards with a mastery box system |
 | **Lab & Tools** | Live logic-gate explorer (SVG symbol, truth table, clickable inputs), binary/octal/decimal/hex converter with bit-weight view, searchable library of 18 Verilog/SystemVerilog/SVA/UVM snippets (incl. FIFO/AXI SVA checkers, transaction constraints & coverage, UVM RAL adapter, I2C/SPI/UART) with copy buttons |
 | **Focus Timer** | Pomodoro-style timer (15/25/45/60 min focus + short/long breaks), label, sound toggle, runs in background, logs completed sessions |
-| **Settings** | Start date (default 2027-01-01), daily goal (default 150 min), theme (**Dark · Silicon Bench** default, or **Light · Drafting Paper**), export/import JSON backup, **Copy backup / Import from text**, reset |
-| **Sync** | On `localhost`/`127.0.0.1` via `server.mjs`: saved to `data/progress.json`, mirrored to `localStorage`. On the public website: browser storage ("Saved in browser"). In the APK: device storage ("Saved on device") |
+| **Settings** | Start date (default 2027-01-01), daily goal (default 150 min), theme (**Dark · Silicon Bench** default, or **Light · Drafting Paper**), profile name + badge, account & sync status, device PIN lock, export/import JSON backup, **Copy backup / Import from text**, reset |
+| **Sync** | On `localhost`/`127.0.0.1` via `server.mjs`: saved to `data/progress.json`, mirrored to `localStorage`. On the public website: browser storage ("Saved in browser"). In the APK: device storage ("Saved on device"). Optional cloud sync mirrors progress to your own Supabase project when signed in |
+| **Account & sync** (`#/login`) | Reachable from the sidebar profile chip, the topbar/mobile avatar, or Settings → Account & sync. Shows the local profile, cloud sync status, sign-in flow, device PIN status, and the 5-minute Supabase setup walkthrough |
 
 Nothing is locked before the start date — you can preview Day 1, read lessons, take quizzes and get
 a head start whenever you like.
@@ -203,12 +212,110 @@ Which storage is used is decided at runtime from the page's hostname and environ
   the public website and the desktop app — **Import backup** / **Import from text** restores it.
 - Use **Export backup** regularly if you switch between `server.mjs` and the dev server, since
   `npm run dev` (port 5173) cannot reach the API on port 4173 and stores data in the browser only.
-- **Reset** returns everything to defaults. Export first if unsure.
+- **Reset** returns lessons, notes, quiz/flashcard history, sessions, checklist tasks and preferences to
+  defaults. Your profile (name + badge), device PIN lock and connected cloud account stay.
 - An error boundary wraps the app, so an unexpected rendering error shows a friendly recovery screen
   (reload, or reset local data) instead of a blank page.
 
 You can edit `data/progress.json` by hand if you ever need to, but the app sanitises incoming data:
-unknown fields are dropped, out-of-range values are clamped.
+unknown fields are dropped, out-of-range values are clamped; `profile` is trimmed/capped at 40 characters
+and its badge must be one of the 8 known ids.
+
+### Browser-side keys (not all of these are progress)
+
+| Key | What it holds | Synced / exported? |
+|---|---|---|
+| `verifquest:progress:v1` | Study progress incl. `profile { name, avatar, onboarded }` | Yes — mirrored to `progress.json` on desktop and included in backups |
+| `verifquest:lock:v1` | Device PIN record: `{ version, salt, hash, iterations }` (PBKDF2-SHA-256, 120,000 iterations, random 16-byte salt) | **Never** — device-only, not in backups or cloud sync |
+| `verifquest:cloud:config:v1` | Connected Supabase project `{ url, anonKey }` | **Never** — stays in this browser |
+| `verifquest:cloud:session:v1` | Signed-in session `{ accessToken, refreshToken, expiresAt, email, userId }` | **Never** — stays in this browser |
+
+`server.mjs` only persists the `profile` part of the login features inside `progress.json`; PIN hashes
+and cloud tokens never reach the disk API.
+
+---
+
+## Profile, PIN lock & account sync (login)
+
+All three are **optional** and layered on top of the offline-first app. VerifQuest runs no accounts
+server of its own, so none of them is needed to study.
+
+### 1. Welcome screen & local profile
+
+- On the **first launch of a brand-new profile**, VerifQuest shows a full-screen welcome card: pick a
+  display name (optional — blank becomes **Guest**) and one of 8 badges (Silicon chip, Bug hunter,
+  Waveform, Rocket, Target, Scholar, Radar, Atom). No account, password or network is involved.
+- Saving creates `profile: { name, avatar, onboarded: true }` in your progress. The welcome screen
+  never appears again on that device.
+- **Older saves from before profiles existed** (no `profile` field) are treated as already onboarded
+  and open straight to the dashboard as **Engineer** with the chip badge.
+- Change the name/badge any time in **Settings → Profile**. **Reset** keeps them.
+- The sidebar profile chip, the topbar/mobile avatar and the Account page all show the current badge
+  and name. On the public website the profile lives in browser storage; on desktop it is saved in
+  `data/progress.json`; in the APK it stays on the phone.
+
+### 2. Device PIN lock
+
+- Add it in **Settings → Device lock (PIN)** or from the **Account** page: choose a 4–8 digit PIN,
+  confirm it, and **Turn on PIN lock**. With a PIN set, the topbar gains a **Lock now** button, and
+  the app opens on the lock screen **every time it is opened or reloaded**.
+- The PIN is stored only as a random salt + **PBKDF2-SHA-256** hash (120,000 iterations, 32-byte
+  derived key) in this browser's `localStorage` under `verifquest:lock:v1`. It is never written to
+  `data/progress.json`, backups/exports, or cloud sync.
+- Wrong PINs show `Incorrect PIN. N attempts left…`; after **5 failed attempts** the form pauses for
+  **10 seconds** (`Wait 10s`). A reload clears that short in-memory pause. Correct PIN unlocks.
+- **Forgot PIN?** on the lock screen explains that the PIN only gates the app on this device (it is
+  not disk encryption) and offers **Clear PIN & unlock** — lessons, notes and cloud sign-in are kept.
+  You can set a new PIN afterwards.
+- **Change PIN** and **Remove PIN** both require the current PIN.
+- The PIN needs the Web Crypto API: localhost, HTTPS and the Android WebView all qualify. Over plain
+  HTTP on a LAN address the Settings card explains that a PIN cannot be used there.
+
+### 3. Optional cloud sync + email sign-in (bring your own Supabase)
+
+Cloud sync uses **your own free Supabase project** over its plain HTTPS REST API (no SDK). The app
+never talks to a VerifQuest server. To connect one:
+
+1. Create a free project at [supabase.com](https://supabase.com).
+2. In **SQL Editor → New query**, run the schema shown in the app's walkthrough (Account page → *How
+   to set it up*). It creates `public.progress` (`user_id`, `state jsonb`, `updated_at`) with
+   row-level security so each user can only read/write their own row:
+
+   ```sql
+   create table if not exists public.progress (
+     user_id uuid primary key references auth.users (id) on delete cascade,
+     state jsonb not null,
+     updated_at timestamptz not null default now()
+   );
+   alter table public.progress enable row level security;
+   create policy "read own progress" on public.progress for select using (auth.uid() = user_id);
+   create policy "insert own progress" on public.progress for insert with check (auth.uid() = user_id);
+   create policy "update own progress" on public.progress for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+   ```
+
+3. In **Project Settings → API**, copy the **Project URL** and the **anon public** key into **Account &
+   sync → Connect project**. (Never paste a `service_role` key — the anon public key is the one meant
+   for clients; RLS protects the data.) Alternatively bake defaults into a self-hosted build with
+   `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`.
+4. Enter your email on the Account page → Supabase emails a one-time numeric code (`POST /auth/v1/otp`)
+   → type it in (`POST /auth/v1/verify`). No passwords are stored.
+
+How sync behaves once signed in:
+
+- **Pull, merge, push.** On sign-in/reload the app fetches your row (`GET /rest/v1/progress`). If the
+  cloud copy is missing, local progress is pushed. If this device is empty (fresh install) it adopts
+  the cloud copy. Otherwise the copy with the newer `updatedAt` wins. Local changes are pushed about
+  1.5 s after they happen; **Sync now** forces a round trip.
+- **Sessions** renew automatically before the access token expires (refresh-token grant). A rejected
+  refresh token (4xx) signs you out with a `Your session expired` message on the sign-in form;
+  network errors keep the session and retry (every 15 s and when the browser comes back online).
+- **Sign out** revokes the token, clears the local session, and leaves your local progress + project
+  connection in place. **Disconnect project** removes the connection and session too.
+- Status is visible in the sidebar profile chip (`Sign in & sync`, `Sign in to sync`, `Syncing…`,
+  `Cloud synced`, `Offline — retrying`, `Sync problem`) and on the Account page. Errors are shown in
+  plain language (`Sync problem`, `database unavailable`, rate-limit hints, invalid/expired code, …).
+- **Local-first always wins for availability:** if the cloud is off or misconfigured, every study
+  feature keeps saving locally exactly as before.
 
 ---
 
@@ -219,8 +326,8 @@ verifquest/
 ├─ start.bat                one-click launcher (builds if needed, starts server, opens browser)
 ├─ server.mjs               zero-dependency Node server: static dist/ + /api/progress → data/progress.json
 ├─ scripts/deploy-pages.mjs npm run deploy — publishes dist/ to GitHub Pages (gh-pages branch)
-├─ scripts/lighthouse-audit.mjs  npm run lighthouse — mobile + desktop Lighthouse against dist/ (or VQ_LIGHTHOUSE_URL)
-├─ tests/e2e/               raw-CDP end-to-end suites (smoke, pwa, native, a11y, live, run.mjs)
+├─ scripts/lighthouse-audit.mjs  npm run lighthouse — seeds an onboarded profile over CDP, then audits the dashboard on mobile + desktop against dist/ (or VQ_LIGHTHOUSE_URL)
+├─ tests/e2e/               raw-CDP end-to-end suites (smoke, auth, pwa, native, a11y, live, run.mjs)
 ├─ .github/workflows/ci.yml CI: lint → unit → build → E2E → Lighthouse, then deploy gh-pages on main
 ├─ VerifQuest-1.0.0.apk     signed Android app (built by android/build-apk.mjs)
 ├─ android/
@@ -236,30 +343,38 @@ verifquest/
 │  ├─ icons/                app icon — chip + check mark (SVG + PNGs for PWA/Android)
 │  ├─ fonts/                self-hosted offline typefaces (IBM Plex Sans, Space Grotesk, JetBrains Mono)
 │  ├─ manifest.webmanifest  PWA manifest
-│  └─ sw.js                 service worker v3 (install-time precache of hashed JS/CSS + fonts + icons, stale asset purge)
+│  └─ sw.js                 service worker v4 (install-time precache of hashed JS/CSS + fonts + icons, stale cache/asset purge)
 ├─ data/progress.json       your saved progress (created on first run)
 ├─ index.html
 ├─ src/
 │  ├─ main.tsx, App.tsx     entry point, hash router, service-worker registration
 │  ├─ types.ts              shared data model
 │  ├─ state/
-│  │  ├─ ProgressContext.tsx  progress state, persistence, disk sync, import/export
+│  │  ├─ ProgressContext.tsx  progress state (incl. profile), persistence, disk sync, import/export
+│  │  ├─ LockContext.tsx      device PIN lock state (PBKDF2 verify, lock/unlock, reset lock)
+│  │  ├─ CloudContext.tsx     optional Supabase session, debounced pull/merge/push sync, retry
 │  │  └─ TimerContext.tsx     focus timer (drift-free, runs app-wide)
 │  ├─ lib/
 │  │  ├─ logic.ts (+ test)    gates, base conversion, date/streak helpers
 │  │  ├─ stats.ts (+ test)    derived stats
+│  │  ├─ profile.ts           avatar ids/labels + name/avatar sanitizers
+│  │  ├─ lock.ts              PBKDF2-SHA-256 PIN hashing + localStorage lock record (Web Crypto)
+│  │  ├─ cloud.ts             Supabase REST client (OTP, refresh, logout, progress pull/push, merge policy)
+│  │  ├─ auth.test.ts         unit tests for profile, PIN and cloud helpers
 │  │  ├─ achievements.ts      achievement definitions
 │  │  ├─ phase.ts             phase tint helpers (accessible chip colours per phase)
 │  │  ├─ native.ts            bridge to the Android app (clipboard, backup export)
-│  │  └─ router.ts            tiny hash router
+│  │  └─ router.ts            tiny hash router (includes #/login)
 │  ├─ data/
 │  │  ├─ phases.ts, weekPlan.ts, flashcards.ts, snippets.ts
 │  │  ├─ lessons/phase01.ts, phase23.ts, phase47.ts, deepdive-{foundation,uvm,protocols,career}.ts
 │  │  ├─ content.test.ts      integrity test: 27 lessons, 156 questions, 80 cards, 18 snippets, unique IDs
 │  │  └─ index.ts             curriculum aggregator
-│  ├─ components/           Layout, Blocks, CodeBlock, QuizRunner, ProgressRing, RichText, ErrorBoundary
-│  ├─ pages/                Dashboard, Roadmap, Lessons, LessonDetail, Practice, Lab, Focus, Settings
-│  └─ styles/               CSS partials (fonts + metric-matched fallbacks, tokens, layout, pages, learn, practice, lab, focus, settings)
+│  ├─ components/           Layout, Blocks, CodeBlock, QuizRunner, ProgressRing, RichText, ErrorBoundary,
+│  │                        Avatar (+ AvatarPicker), ProfileEditor, PinManager
+│  ├─ pages/                Dashboard, Roadmap, Lessons, LessonDetail, Practice, Lab, Focus, Login (Account & sync),
+│  │                        WelcomeScreen, LockScreen, Settings
+│  └─ styles/               CSS partials (fonts + metric-matched fallbacks, tokens, layout, pages, learn, practice, lab, focus, settings, auth)
 └─ dist/                    production build served by server.mjs
 ```
 
@@ -282,7 +397,7 @@ first so the E2E suites test the current production bundle in `dist/`.
 
 | Command | What it checks |
 |---|---|
-| `npm.cmd test` | Vitest — study logic (`logic.ts`, `stats.ts`) **and** content integrity (`content.test.ts`: 27 lessons, contiguous orders, 156 quiz questions with valid answer indexes, 80 flashcards, 18 snippets, unique IDs, all phases covered). 36 tests. |
+| `npm.cmd test` | Vitest — study logic (`logic.ts`, `stats.ts`), auth helpers (`auth.test.ts`: profile sanitising, PBKDF2 PIN hash/verify + lock record validation, cloud merge policy + URL/email normalisers + error mapping) **and** content integrity (`content.test.ts`: 27 lessons, contiguous orders, 156 quiz questions with valid answer indexes, 80 flashcards, 18 snippets, unique IDs, all phases covered). 45 tests. |
 | `npm.cmd run lint` | oxlint over `src`, `scripts`, `tests` with `--deny-warnings`. |
 | `npm.cmd run build` | `tsc --noEmit` (strict TypeScript 7) + Vite production bundle. |
 | `npm.cmd run test:e2e` | All local E2E suites below, sequentially, with a PASS/FAIL summary. `--only smoke,pwa` runs a subset. |
@@ -295,22 +410,24 @@ no Playwright/Puppeteer dependency; Chrome/Chromium/Edge is auto-detected, overr
 
 | Suite | Checks |
 |---|---|
-| `smoke.mjs` (53 checks) | Boots `server.mjs` with a throwaway `VQ_DATA_DIR`: 27 lesson cards, 156 quiz questions across quizzes, 80-card flashcard deck, theme toggle, Settings copy-backup / paste-import (incl. invalid input rejection), `data/progress.json` disk sync, mobile layout, all 27 lesson pages with no horizontal overflow, clean console/network. |
-| `pwa.mjs` (14 checks) | Serves `dist/` as a plain static host (no `/api`): manifest + icons, service worker active with only `verifquest-v3`, install-time precache contains the current hashed JS/CSS and fonts, first-visit offline reload, deep-dive lesson offline, and **no `/api/progress` request** from a static host. |
-| `native.mjs` (18 checks) | Emulates the Android WebView (`window.VerifQuestAndroid` bridge + asset server): "Saved on device", clipboard/export via the bridge, paste-import, mobile overflow on 9 routes, clean console. |
-| `a11y.mjs` (39 checks) | axe-core across **39 audits** — 13 routes in both themes on desktop (dashboard, lessons, normal + deep-dive lessons, practice, 3 lab tabs, focus, roadmap, settings) plus Settings paste panel and Focus running states, and 5 routes on mobile in both themes — with **0 violation nodes** in total. Writes `vq-a11y-report.json` to the OS temp folder. |
-| `live.mjs` | Fresh-profile run against the live site: SW v3 + scope, 27 lessons, UVM RAL deep dive, snippets, 80 flashcards, roadmap RAL + capstone, paste-import round trip, session-2 first-visit offline, zero 4xx/console errors. |
+| `smoke.mjs` (59 checks) | Boots `server.mjs` with a throwaway `VQ_DATA_DIR`: first-run welcome gate (name + badge) and `data/progress.json` profile persistence, 27 lesson cards, 156 quiz questions across quizzes, 80-card flashcard deck, theme toggle, Settings copy-backup / paste-import (incl. invalid input rejection), `data/progress.json` disk sync, mobile layout, all 27 lesson pages with no horizontal overflow, clean console/network. |
+| `auth.mjs` (53 checks) | Welcome gate → local profile, Settings profile editor, PIN setup validation + hashed storage (no plaintext PIN in `localStorage` or progress), reload lock, wrong-PIN counter, 5-attempt cooldown, correct unlock, Lock now + Forgot PIN reset, Change/Remove PIN, Account page connect validation + setup walkthrough SQL, **mocked Supabase REST** (injected `window.fetch` stub — no network): email OTP send/verify, invalid code + rate-limit handling, first pull/push with the user JWT, newer-cloud pull, local-change push, network + 500 error states, sign out, disconnect, token refresh across reload, rejected refresh, legacy saves without a profile. |
+| `pwa.mjs` (15 checks) | Serves `dist/` as a plain static host (no `/api`): manifest + icons, service worker active with only `verifquest-v4`, install-time precache contains the current hashed JS/CSS and fonts, first-visit welcome → onboard → offline reload, deep-dive lesson offline, and **no `/api/progress` request** from a static host. |
+| `native.mjs` (20 checks) | Emulates the Android WebView (`window.VerifQuestAndroid` bridge + asset server): first-run welcome, "Saved on device", clipboard/export via the bridge, paste-import, mobile overflow on 10 routes (incl. `#/login`), clean console. |
+| `a11y.mjs` (50 checks) | axe-core across **50 audits** — Welcome gate, 14 routes in both themes on desktop (dashboard, lessons, normal + deep-dive lessons, practice, 3 lab tabs, focus, roadmap, account & sync, settings), Settings paste panel, Focus running, Account page walkthrough expanded, and the lock screen (dark, light, wrong-PIN error), plus 6 routes on mobile in both themes — with **0 violation nodes** in total. Writes `vq-a11y-report.json` to the OS temp folder. |
+| `live.mjs` | Fresh-profile run against the live site: welcome gate → profile → dashboard, reload persistence, SW v4 + scope, 27 lessons, UVM RAL deep dive, snippets, 80 flashcards, roadmap RAL + capstone, paste-import round trip, session-2 fresh-profile welcome then offline reload, zero 4xx/console errors. |
 
 **Latest local results (before publishing this revision):**
 
 - Lighthouse (gzip static host, same conditions as GitHub Pages): **mobile 100 / 100 / 100 / 100**,
   **desktop 100 / 100 / 100 / 100** (Performance / Accessibility / Best Practices / SEO); mobile
-  FCP 0.9 s · LCP 0.9 s · TBT 10 ms · CLS 0; desktop FCP 0.4 s · LCP 0.4 s · TBT 0 ms · CLS 0.
+  FCP 0.6 s · LCP 0.6 s · TBT 10 ms · CLS 0; desktop FCP 0.2 s · LCP 0.2 s · TBT 0 ms · CLS 0.
 - Performance details that keep it there: fonts are preloaded and paired with metric-matched
   fallback `@font-face`s (`src/styles/fonts.css`) so swapping to the web fonts does not reflow text
   (CLS stays 0), and static-host mode starts `ready` on the first render so the loading card never
-  flashes before the real page.
-- `npm test` 36/36 · `npm run lint` clean · E2E 4/4 suites (53 + 14 + 18 + 39 checks) · axe 0 nodes.
+  flashes before the real page. The Lighthouse script seeds an onboarded local profile over CDP
+  (with `disableStorageReset: true`) so it audits the dashboard, not the first-run welcome gate.
+- `npm test` 45/45 · `npm run lint` clean · E2E 5/5 suites (59 + 53 + 15 + 20 + 50 checks) · axe 0 nodes.
 
 CI floors in `scripts/lighthouse-audit.mjs`: mobile Performance ≥ 90, desktop ≥ 95, Accessibility
 100, Best Practices ≥ 95, SEO ≥ 95. Reports (JSON + HTML) and the axe report are uploaded as CI

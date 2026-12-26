@@ -9,6 +9,7 @@ function emptyState(): ProgressState {
     startDate: '2027-01-01',
     dailyGoalMinutes: 150,
     theme: 'dark',
+    profile: { name: 'Engineer', avatar: 'chip', onboarded: true },
     lessons: {},
     quizzes: [],
     flashcards: {},

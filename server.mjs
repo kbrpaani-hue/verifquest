@@ -57,6 +57,25 @@ const MIME = {
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 
+// Profile + PIN + cloud settings: only the profile (display name, badge) lives in progress.json.
+// The PIN hash and cloud session/config never leave the browser's own storage.
+const AVATARS = new Set(['chip', 'bug', 'wave', 'rocket', 'target', 'cap', 'radar', 'atom']);
+
+function normalizeProfile(raw) {
+  const rp = isObj(raw) ? raw : null;
+  // Saves created before profiles were added are treated as already onboarded.
+  const onboarded = rp && typeof rp.onboarded === 'boolean' ? rp.onboarded : true;
+  const name =
+    rp && typeof rp.name === 'string'
+      ? rp.name.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40)
+      : '';
+  return {
+    name: name || (onboarded ? 'Engineer' : ''),
+    avatar: rp && typeof rp.avatar === 'string' && AVATARS.has(rp.avatar) ? rp.avatar : 'chip',
+    onboarded,
+  };
+}
+
 function normalizeProgress(raw) {
   if (!isObj(raw)) return null;
   const now = new Date().toISOString();
@@ -128,6 +147,7 @@ function normalizeProgress(raw) {
     startDate: typeof raw.startDate === 'string' && DATE_RE.test(raw.startDate) ? raw.startDate : '2027-01-01',
     dailyGoalMinutes: num(raw.dailyGoalMinutes, 15, 720, 150),
     theme: raw.theme === 'light' ? 'light' : 'dark',
+    profile: normalizeProfile(raw.profile),
     lessons,
     quizzes,
     flashcards,

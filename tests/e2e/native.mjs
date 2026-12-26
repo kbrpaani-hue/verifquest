@@ -78,8 +78,26 @@ try {
   await send('Page.navigate', { url: `${BASE}/index.html#/` });
   await sleep(1600);
 
-  // 1. Boot & device-storage status
+  // 0. First run: welcome screen creates the local profile (no account, no network)
   let r = await evaluate(`${HELPERS}
+    await waitFor(() => document.querySelector('.welcome-card'), 8000);
+    await sleep(200);
+    const options = document.querySelectorAll('.avatar-option').length;
+    const overflowX = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+    setInput(document.getElementById('welcome-name'), 'Android Tester');
+    document.querySelector('.avatar-option[aria-label="Rocket"]')?.click();
+    await sleep(150);
+    byText('.welcome-form button', 'Start learning')?.click();
+    await waitFor(() => document.querySelector('.hero-title'), 8000);
+    await sleep(400);
+    const stored = JSON.parse(localStorage.getItem('verifquest:progress:v1') || '{}');
+    return { options, overflowX, profile: stored.profile, lock: localStorage.getItem('verifquest:lock:v1') };
+  `);
+  check('first-run welcome works on a phone screen', r.options === 8 && r.overflowX <= 1 && r.profile?.name === 'Android Tester' && r.profile?.avatar === 'rocket' && r.profile?.onboarded === true, `${JSON.stringify(r.profile)} overflow=${r.overflowX}px`);
+  check('phone onboarding needs no PIN and no account', r.lock === null);
+
+  // 1. Boot & device-storage status
+  r = await evaluate(`${HELPERS}
     await waitFor(() => document.querySelector('.hero-title'), 8000);
     await sleep(300);
     return {
@@ -139,7 +157,7 @@ try {
   r = await evaluate(`${HELPERS}
     location.hash = '#/settings';
     await sleep(700);
-    const storageText = document.querySelector('.storage-status')?.textContent || '';
+    const storageText = document.querySelector('#data .storage-status')?.textContent || '';
     const before = window.__bridge.copies.length;
     byText('.settings-actions button', 'Copy backup')?.click();
     await sleep(350);
@@ -181,7 +199,7 @@ try {
   // 6. Theme toggle & flashcards still work
   r = await evaluate(`${HELPERS}
     const before = document.documentElement.dataset.theme;
-    document.querySelector('.topbar .icon-btn')?.click();
+    document.querySelector('.topbar button.icon-btn[aria-label="Toggle light or dark theme"]')?.click();
     await sleep(350);
     const after = document.documentElement.dataset.theme;
     location.hash = '#/practice?tab=flashcards';
@@ -197,7 +215,7 @@ try {
 
   // 7. Mobile layout on every main route: no horizontal overflow
   r = await evaluate(`${HELPERS}
-    const routes = ['#/', '#/lessons', '#/lessons/uvm-ral', '#/lessons/capstone-uvm-axi-lite', '#/practice', '#/lab', '#/lab?tab=snippets', '#/focus', '#/settings'];
+    const routes = ['#/', '#/lessons', '#/lessons/uvm-ral', '#/lessons/capstone-uvm-axi-lite', '#/practice', '#/lab', '#/lab?tab=snippets', '#/focus', '#/settings', '#/login'];
     const bad = [];
     for (const route of routes) {
       location.hash = route;
@@ -207,7 +225,7 @@ try {
     }
     return { bad };
   `);
-  check('no horizontal overflow on mobile routes', r.bad.length === 0, r.bad.slice(0, 3).join(' | ') || '9 routes clean');
+  check('no horizontal overflow on mobile routes', r.bad.length === 0, r.bad.slice(0, 3).join(' | ') || '10 routes clean');
 
   // 8. External link handler (target=_blank → location.href → WebView shouldOverrideUrlLoading)
   r = await evaluate(`${HELPERS}

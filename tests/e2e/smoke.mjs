@@ -21,6 +21,34 @@ try {
   await send('Page.navigate', { url: server.url + '/#/' });
   await sleep(1500);
 
+  await runTest('first run: welcome screen creates a local profile', async () => {
+    const r = await evaluate(`${IN_PAGE_HELPERS}
+      await waitFor(() => document.querySelector('.welcome-card'), 8000);
+      const title = document.querySelector('.welcome-title')?.textContent || '';
+      const options = document.querySelectorAll('.avatar-option').length;
+      const checkedBefore = document.querySelector('.avatar-option[aria-checked="true"]')?.getAttribute('aria-label') || '';
+      setInput(document.getElementById('welcome-name'), 'Ananya Rao');
+      document.querySelector('.avatar-option[aria-label="Waveform"]')?.click();
+      await sleep(150);
+      byText('.welcome-form button', 'Start learning')?.click();
+      await waitFor(() => document.querySelector('.hero-title'), 8000);
+      await sleep(300);
+      const stored = JSON.parse(localStorage.getItem('verifquest:progress:v1') || '{}');
+      return {
+        title, options, checkedBefore,
+        hero: !!document.querySelector('.hero-title'),
+        welcomeGone: !document.querySelector('.welcome-card'),
+        profile: stored.profile,
+        chipName: document.querySelector('.profile-chip-name')?.textContent || '',
+        avatar: document.querySelector('.profile-chip .vq-avatar')?.dataset.avatar || '',
+      };
+    `);
+    check('welcome screen appears on a brand-new profile', /verification bench is ready/i.test(r.title), r.title);
+    check('welcome offers 8 badges with chip selected by default', r.options === 8 && r.checkedBefore === 'Silicon chip', `${r.options} options, default=${r.checkedBefore}`);
+    check('welcome saves name + badge and opens the dashboard', r.hero && r.welcomeGone && r.profile?.name === 'Ananya Rao' && r.profile?.avatar === 'wave' && r.profile?.onboarded === true, JSON.stringify(r.profile));
+    check('sidebar profile chip shows the new profile', r.chipName === 'Ananya Rao' && r.avatar === 'wave', `${r.chipName}/${r.avatar}`);
+  });
+
   await runTest('initial load shows dashboard, disk sync and server progress', async () => {
     const r = await evaluate(`${IN_PAGE_HELPERS}
       await waitFor(() => document.querySelector('.hero-title'), 8000);
@@ -225,7 +253,7 @@ try {
       await sleep(500);
       const date = document.getElementById('start-date')?.value;
       const initialTheme = document.documentElement.dataset.theme;
-      document.querySelector('.topbar .icon-btn').click();
+      document.querySelector('.topbar button.icon-btn[aria-label="Toggle light or dark theme"]').click();
       await sleep(300);
       const newTheme = document.documentElement.dataset.theme;
       byText('.settings-field .chip', '2h').click();
@@ -304,6 +332,13 @@ try {
       !!disk && disk.lessons?.['numbers-gates-boolean']?.completed === true && disk.dailyGoalMinutes === 200,
       disk ? `goal=${disk.dailyGoalMinutes}` : 'missing',
     );
+    check(
+      'progress.json keeps the profile (name + badge) across reloads',
+      !!disk && disk.profile?.name === 'Ananya Rao' && disk.profile?.avatar === 'wave' && disk.profile?.onboarded === true,
+      disk ? JSON.stringify(disk.profile) : 'missing',
+    );
+    const welcomedAgain = await evaluate(`return !!document.querySelector('.welcome-card')`);
+    check('welcome screen does not reappear after onboarding', welcomedAgain === false);
   });
 
   await runTest('mobile layout: dashboard renders without sidebar', async () => {

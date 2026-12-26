@@ -1,5 +1,5 @@
 /* VerifQuest service worker — caches the app shell, fonts and the hashed JS/CSS bundle so the browser version opens offline. */
-const CACHE = 'verifquest-v3';
+const CACHE = 'verifquest-v4';
 const CORE = [
   './',
   './index.html',

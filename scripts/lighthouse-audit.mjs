@@ -88,6 +88,73 @@ if (server) {
 }
 const BASE = LIVE_URL || `http://127.0.0.2:${server.address().port}/`;
 
+/**
+ * Brand-new profiles land on the first-run welcome gate. Seed an already-onboarded local profile
+ * over CDP (with the same origin Lighthouse will open) so the audit measures the real dashboard,
+ * including its LCP/CLS behaviour. Paired with `disableStorageReset: true` below.
+ */
+async function seedOnboardedProfile(port, url) {
+  const created = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' })).json();
+  const ws = new WebSocket(created.webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => {
+    ws.onopen = resolve;
+    ws.onerror = () => reject(new Error('Could not connect to Chrome DevTools for profile seeding'));
+  });
+  let seq = 0;
+  const pending = new Map();
+  ws.onmessage = (ev) => {
+    const msg = JSON.parse(ev.data);
+    if (msg.id && pending.has(msg.id)) {
+      const { resolve, reject } = pending.get(msg.id);
+      pending.delete(msg.id);
+      if (msg.error) reject(new Error(msg.error.message));
+      else resolve(msg.result);
+    }
+  };
+  const send = (method, params = {}) =>
+    new Promise((resolve, reject) => {
+      const id = ++seq;
+      pending.set(id, { resolve, reject });
+      ws.send(JSON.stringify({ id, method, params }));
+    });
+  const origin = new URL(url).origin;
+  const seed = {
+    version: 1,
+    startDate: '2027-01-01',
+    dailyGoalMinutes: 150,
+    theme: 'dark',
+    profile: { name: 'Lighthouse', avatar: 'chip', onboarded: true },
+    lessons: {},
+    quizzes: [],
+    flashcards: {},
+    sessions: [],
+    tasks: {},
+    updatedAt: new Date().toISOString(),
+  };
+  try {
+    await send('Page.enable');
+    await send('Page.navigate', { url });
+    let ready = false;
+    for (let i = 0; i < 100 && !ready; i++) {
+      const r = await send('Runtime.evaluate', {
+        expression: `location.origin === ${JSON.stringify(origin)} && document.readyState === 'complete'`,
+        returnByValue: true,
+      });
+      ready = r?.result?.value === true;
+      if (!ready) await new Promise((res) => setTimeout(res, 200));
+    }
+    if (!ready) throw new Error(`Timed out waiting for ${origin} before seeding the profile`);
+    const put = await send('Runtime.evaluate', {
+      expression: `localStorage.setItem('verifquest:progress:v1', ${JSON.stringify(JSON.stringify(seed))}); localStorage.getItem('verifquest:progress:v1') !== null`,
+      returnByValue: true,
+    });
+    if (put?.result?.value !== true) throw new Error('Could not write the onboarded profile to localStorage');
+  } finally {
+    try { ws.close(); } catch { /* ignore */ }
+    try { await fetch(`http://127.0.0.1:${port}/json/close/${created.id}`); } catch { /* ignore */ }
+  }
+}
+
 fs.mkdirSync(OUT, { recursive: true });
 const chrome = await chromeLauncher.launch({
   chromeFlags: ['--headless=new', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage'],
@@ -95,6 +162,7 @@ const chrome = await chromeLauncher.launch({
 
 let failed = false;
 try {
+  await seedOnboardedProfile(chrome.port, BASE);
   for (const formFactor of ['mobile', 'desktop']) {
     const isDesktop = formFactor === 'desktop';
     // HTTPS-only audits (is-on-https, redirects-http) do not apply to a local http server;
@@ -108,9 +176,10 @@ try {
             screenEmulation: { mobile: false, width: 1440, height: 900, deviceScaleFactor: 1, disabled: false },
             throttling: { rttMs: 40, throughputKbps: 10240, cpuSlowdownMultiplier: 1, requestLatencyMs: 0, downloadThroughputKbps: 0, uploadThroughputKbps: 0 },
             skipAudits,
+            disableStorageReset: true,
           },
         }
-      : { extends: 'lighthouse:default', settings: { formFactor: 'mobile', skipAudits } };
+      : { extends: 'lighthouse:default', settings: { formFactor: 'mobile', skipAudits, disableStorageReset: true } };
     const flags = { port: chrome.port, output: ['json', 'html'], logLevel: 'error', onlyCategories: ['performance', 'accessibility', 'best-practices', 'seo'] };
     const result = await lighthouse(BASE, flags, config);
     const lhr = result.lhr;

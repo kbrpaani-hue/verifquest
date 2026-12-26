@@ -14,15 +14,22 @@ import {
   HardDrive,
   Save,
   LoaderCircle,
+  Lock,
+  LogIn,
+  Cloud,
+  CircleUserRound,
   type LucideIcon,
 } from 'lucide-react';
 import type { PageId } from '../types';
 import type { Route } from '../lib/router';
 import { useProgress } from '../state/ProgressContext';
+import { useCloud } from '../state/CloudContext';
+import { useLock } from '../state/LockContext';
 import { useTimer } from '../state/TimerContext';
 import { formatMinutes } from '../lib/logic';
 import { isNativeApp } from '../lib/native';
 import { BrandMark } from './BrandMark';
+import { Avatar } from './Avatar';
 
 interface NavItem {
   page: PageId;
@@ -50,6 +57,7 @@ const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
   },
 ];
 
+const ACCOUNT_ITEM: NavItem = { page: 'login', label: 'Account', href: '#/login', icon: CircleUserRound };
 const SETTINGS_ITEM: NavItem = { page: 'settings', label: 'Settings', href: '#/settings', icon: SettingsIcon };
 
 const PAGE_META: Record<PageId, { title: string; sub: string }> = {
@@ -59,6 +67,7 @@ const PAGE_META: Record<PageId, { title: string; sub: string }> = {
   practice: { title: 'Practice', sub: 'Quizzes and flashcards to make it stick' },
   lab: { title: 'Lab & Tools', sub: 'Play with gates, convert number bases, copy Verilog' },
   focus: { title: 'Focus Timer', sub: 'Deep work in focused, logged sessions' },
+  login: { title: 'Account & sync', sub: 'Profile, optional cloud sync and device lock' },
   settings: { title: 'Settings', sub: 'Schedule, appearance, and your data' },
 };
 
@@ -89,6 +98,8 @@ function PulseTrace() {
 
 export function Layout({ route, children }: { route: Route; children: ReactNode }) {
   const { stats, state, syncMode, toggleTheme } = useProgress();
+  const { hasPin, lockNow } = useLock();
+  const { config: cloudConfig, session: cloudSession, status: cloudStatus } = useCloud();
   const { running, mode } = useTimer();
 
   const dateLabel = new Date().toLocaleDateString('en-GB', {
@@ -102,6 +113,8 @@ export function Layout({ route, children }: { route: Route; children: ReactNode 
       : PAGE_META[route.page];
 
   const goalPct = Math.min(100, Math.round((stats.todayMinutes / state.dailyGoalMinutes) * 100));
+  const displayName = state.profile.name || 'Engineer';
+  const firstName = displayName.split(' ')[0];
 
   const native = isNativeApp();
   const syncInfo =
@@ -111,6 +124,21 @@ export function Layout({ route, children }: { route: Route; children: ReactNode 
         ? { icon: Save, text: native ? 'Saved on device' : 'Saved in browser', cls: 'sync-browser' }
         : { icon: LoaderCircle, text: 'Loading…', cls: 'sync-checking' };
   const SyncIcon = syncInfo.icon;
+
+  const cloudLabel = cloudSession
+    ? cloudStatus === 'synced'
+      ? 'Cloud synced'
+      : cloudStatus === 'syncing'
+        ? 'Syncing…'
+        : cloudStatus === 'offline'
+          ? 'Offline — retrying'
+          : cloudStatus === 'error'
+            ? 'Sync problem'
+            : 'Cloud account'
+    : cloudConfig
+      ? 'Sign in to sync'
+      : 'Sign in & sync';
+  const CloudIcon = cloudSession ? Cloud : LogIn;
 
   return (
     <div className="app-shell">
@@ -168,6 +196,20 @@ export function Layout({ route, children }: { route: Route; children: ReactNode 
           </div>
 
           <a
+            href="#/login"
+            className={`profile-chip${route.page === 'login' ? ' active' : ''}`}
+            aria-current={route.page === 'login' ? 'page' : undefined}
+            title="Account, cloud sync & this device"
+          >
+            <Avatar id={state.profile.avatar} size="sm" />
+            <span className="profile-chip-text">
+              <span className="profile-chip-name">{displayName}</span>
+              <span className={`profile-chip-sub${cloudSession && cloudStatus === 'synced' ? ' synced' : ''}`}>{cloudLabel}</span>
+            </span>
+            <CloudIcon size={14} className="profile-chip-icon" aria-hidden="true" />
+          </a>
+
+          <a
             href={SETTINGS_ITEM.href}
             className={`nav-item${route.page === 'settings' ? ' active' : ''}`}
             aria-current={route.page === 'settings' ? 'page' : undefined}
@@ -198,6 +240,14 @@ export function Layout({ route, children }: { route: Route; children: ReactNode 
             <span className="pill">
               <Flame size={14} /> {stats.streak}
             </span>
+            <a
+              href="#/login"
+              className={`mobile-profile${route.page === 'login' ? ' active' : ''}`}
+              aria-label={`Account and sync — ${displayName}`}
+              aria-current={route.page === 'login' ? 'page' : undefined}
+            >
+              <Avatar id={state.profile.avatar} size="xs" />
+            </a>
             <button type="button" className="icon-btn" onClick={toggleTheme} aria-label="Toggle theme">
               {state.theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
             </button>
@@ -205,7 +255,7 @@ export function Layout({ route, children }: { route: Route; children: ReactNode 
         </header>
 
         <nav className="mobile-nav" aria-label="Primary mobile">
-          {[...NAV_GROUPS.flatMap((g) => g.items), SETTINGS_ITEM].map((item) => {
+          {[...NAV_GROUPS.flatMap((g) => g.items), ACCOUNT_ITEM, SETTINGS_ITEM].map((item) => {
             const Icon = item.icon;
             const active = route.page === item.page;
             return (
@@ -233,9 +283,24 @@ export function Layout({ route, children }: { route: Route; children: ReactNode 
             <span className="pill" title="Current daily streak">
               <Flame size={15} /> {stats.streak} day{stats.streak === 1 ? '' : 's'} streak
             </span>
-            <span className="pill" title="Study time logged today">
+            <span className="pill pill-clock" title="Study time logged today">
               <Clock size={15} /> {formatMinutes(stats.todayMinutes)} today
             </span>
+            <a
+              href="#/login"
+              className={`topbar-profile${route.page === 'login' ? ' active' : ''}`}
+              aria-label={`Account and sync — ${displayName}`}
+              aria-current={route.page === 'login' ? 'page' : undefined}
+              title="Account, cloud sync & this device"
+            >
+              <Avatar id={state.profile.avatar} size="xs" />
+              <span className="topbar-profile-name">{firstName}</span>
+            </a>
+            {hasPin && (
+              <button type="button" className="icon-btn" onClick={lockNow} aria-label="Lock VerifQuest now" title="Lock now">
+                <Lock size={17} />
+              </button>
+            )}
             <button type="button" className="icon-btn" onClick={toggleTheme} aria-label="Toggle light or dark theme">
               {state.theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
             </button>

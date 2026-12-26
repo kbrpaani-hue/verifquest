@@ -20,12 +20,20 @@ import {
   RotateCcw,
   Copy,
   ClipboardPaste,
+  CircleUserRound,
+  Cloud,
+  CloudOff,
+  LockKeyhole,
+  LogIn,
 } from 'lucide-react';
 import { useProgress } from '../state/ProgressContext';
 import { DEFAULT_START_DATE } from '../state/ProgressContext';
+import { useCloud } from '../state/CloudContext';
 import { dateKey, formatMinutes, parseDateKey } from '../lib/logic';
 import { copyText, exportBackupNatively, isNativeApp } from '../lib/native';
 import { FLASHCARDS, LESSONS } from '../data';
+import { ProfileEditor } from '../components/ProfileEditor';
+import { PinManager } from '../components/PinManager';
 
 const GOAL_PRESETS = [90, 120, 150, 180, 240];
 
@@ -40,6 +48,23 @@ export function Settings() {
     resetAll,
     importState,
   } = useProgress();
+  const { config: cloudConfig, session: cloudSession, status: cloudStatus } = useCloud();
+
+  const cloudSummary = cloudSession
+    ? `Signed in as ${cloudSession.email || 'your account'}${
+        cloudStatus === 'synced'
+          ? ' — all devices in step.'
+          : cloudStatus === 'syncing'
+            ? ' — syncing…'
+            : cloudStatus === 'offline'
+              ? ' — offline, will retry automatically.'
+              : cloudStatus === 'error'
+                ? ' — the last sync had a problem, open the sign-in page for details.'
+                : '.'
+      }`
+    : cloudConfig
+      ? 'A cloud project is connected, but you are not signed in on this device yet.'
+      : 'Cloud sync is off. Turn it on only if you want progress to follow you between phone, website and desktop.';
 
   const fileRef = useRef<HTMLInputElement>(null);
   const [importMsg, setImportMsg] = useState<{ ok: boolean; message: string } | null>(null);
@@ -247,8 +272,65 @@ export function Settings() {
         </div>
       </section>
 
+      {/* Profile */}
+      <section className="card settings-card" id="profile">
+        <div className="settings-head">
+          <div className="settings-icon indigo">
+            <CircleUserRound size={20} />
+          </div>
+          <div>
+            <h2 className="card-title">Profile</h2>
+            <p className="card-sub">Your display name and badge — just for you, no account required.</p>
+          </div>
+        </div>
+        <ProfileEditor idPrefix="settings-profile" />
+      </section>
+
+      {/* Account & sync */}
+      <section className="card settings-card" id="account">
+        <div className="settings-head">
+          <div className="settings-icon teal">
+            <Cloud size={20} />
+          </div>
+          <div>
+            <h2 className="card-title">Account &amp; sync</h2>
+            <p className="card-sub">
+              Optional email sign-in that keeps progress in step across your phone, this website and desktop.
+            </p>
+          </div>
+        </div>
+        <div className="storage-status">
+          {cloudSession ? <Cloud size={18} className="ok" /> : <CloudOff size={18} className="warn" />}
+          <div>
+            <strong>{cloudSession ? 'Cloud sync is on' : cloudConfig ? 'Cloud project connected' : 'Cloud sync is off'}</strong>
+            <p className="muted small">{cloudSummary}</p>
+          </div>
+        </div>
+        <div className="settings-actions">
+          <a className="btn btn-primary" href="#/login">
+            <LogIn size={16} /> {cloudSession ? 'Manage account & sync' : 'Open sign-in page'}
+          </a>
+        </div>
+      </section>
+
+      {/* Device lock */}
+      <section className="card settings-card" id="security">
+        <div className="settings-head">
+          <div className="settings-icon violet">
+            <LockKeyhole size={20} />
+          </div>
+          <div>
+            <h2 className="card-title">Device lock (PIN)</h2>
+            <p className="card-sub">
+              Stop someone opening VerifQuest on this device. The PIN stays on this device and is never synced.
+            </p>
+          </div>
+        </div>
+        <PinManager idPrefix="settings-pin" />
+      </section>
+
       {/* Data */}
-      <section className="card settings-card">
+      <section className="card settings-card" id="data">
         <div className="settings-head">
           <div className="settings-icon teal">
             <HardDrive size={20} />
@@ -256,7 +338,8 @@ export function Settings() {
           <div>
             <h2 className="card-title">Your data</h2>
             <p className="card-sub">
-              Everything stays on your device — no account, no cloud. Back it up or move it between devices.
+              Progress saves on this device by default. Back it up, or move it between devices with a file or copied
+              text.
             </p>
           </div>
         </div>
@@ -373,8 +456,8 @@ export function Settings() {
           <div>
             <strong>Reset all progress</strong>
             <p className="muted small">
-              Clears lessons, notes, quiz history, flashcard ratings, study sessions, checklist tasks and settings —
-              everything returns to defaults. Export a backup first.
+              Clears lessons, notes, quiz history, flashcard ratings, study sessions, checklist tasks and preferences.
+              Your profile name and badge, PIN lock and connected account stay. Export a backup first.
             </p>
           </div>
           {!confirmReset ? (
@@ -441,8 +524,8 @@ export function Settings() {
         </div>
         <p className="muted small about-note">
           <Clock size={13} /> Your progress saves automatically every time you make a change — there is no Save button
-          to forget. VerifQuest works fully offline; an internet connection is only needed when you open EDA Playground
-          to simulate.
+          to forget. VerifQuest works fully offline; an internet connection is only needed if you turn on optional
+          cloud sync or open EDA Playground to simulate.
         </p>
       </section>
     </div>

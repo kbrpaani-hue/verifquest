@@ -3,9 +3,9 @@
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { createChecker, DIST, launchChrome, sleep } from './lib.mjs';
+import { createChecker, DIST, launchChrome, PAGE_HELPERS as HELPERS, sleep } from './lib.mjs';
 
-const SW_CACHE = 'verifquest-v3';
+const SW_CACHE = 'verifquest-v4';
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json',
@@ -58,6 +58,18 @@ try {
   await send('Page.navigate', { url: BASE + '/#/' });
   await sleep(1800);
 
+  // Brand-new static-host visitor: the welcome screen creates a local profile with no account/API.
+  const welcome = await evaluate(`${HELPERS}
+    await waitFor(() => document.querySelector('.welcome-card'), 8000);
+    const title = document.querySelector('.welcome-title')?.textContent || '';
+    setInput(document.getElementById('welcome-name'), 'Static Tester');
+    byText('.welcome-form button', 'Start learning')?.click();
+    await waitFor(() => document.querySelector('.hero-title'), 8000);
+    await sleep(400);
+    return { title, hero: !!document.querySelector('.hero-title'), profile: JSON.parse(localStorage.getItem('verifquest:progress:v1') || '{}').profile };
+  `);
+  check('first-visit welcome creates a local profile without an account', /verification bench is ready/i.test(welcome.title) && welcome.hero && welcome.profile?.name === 'Static Tester' && welcome.profile?.onboarded === true, JSON.stringify(welcome.profile));
+
   const manifest = await send('Page.getAppManifest');
   check('manifest parsed with no errors', !manifest.errors || manifest.errors.length === 0, JSON.stringify(manifest.errors || []).slice(0, 120));
   let parsed = null;
@@ -84,7 +96,7 @@ try {
   check('service worker active', sw.active === true, sw.scope);
   check(
     `only the current cache (${SW_CACHE}) is kept`,
-    sw.keys.includes(SW_CACHE) && !sw.keys.includes('verifquest-v1') && !sw.keys.includes('verifquest-v2'),
+    sw.keys.includes(SW_CACHE) && !sw.keys.includes('verifquest-v3') && !sw.keys.includes('verifquest-v2') && !sw.keys.includes('verifquest-v1'),
     sw.keys.join(','),
   );
 

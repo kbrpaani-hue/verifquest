@@ -115,11 +115,21 @@ export interface StudySession {
   label: string;
 }
 
+export type AvatarId = 'chip' | 'bug' | 'wave' | 'rocket' | 'target' | 'cap' | 'radar' | 'atom';
+
+export interface Profile {
+  name: string;
+  avatar: AvatarId;
+  /** False only for brand-new local profiles — shows the welcome screen once. */
+  onboarded: boolean;
+}
+
 export interface ProgressState {
   version: 1;
   startDate: string;
   dailyGoalMinutes: number;
   theme: 'light' | 'dark';
+  profile: Profile;
   lessons: Record<string, LessonProgress>;
   quizzes: QuizResult[];
   flashcards: Record<string, FlashcardProgress>;
@@ -135,4 +145,5 @@ export type PageId =
   | 'practice'
   | 'lab'
   | 'focus'
+  | 'login'
   | 'settings';

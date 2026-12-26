@@ -8,10 +8,11 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import type { ProgressState, QuizResult } from '../types';
+import type { Profile, ProgressState, QuizResult } from '../types';
 import { computeStats, type Stats } from '../lib/stats';
 import { uid } from '../lib/logic';
 import { isNativeApp } from '../lib/native';
+import { sanitizeAvatar, sanitizeName } from '../lib/profile';
 
 export const STORAGE_KEY = 'verifquest:progress:v1';
 export const DEFAULT_START_DATE = '2027-01-01';
@@ -34,6 +35,7 @@ export function createDefaultProgress(): ProgressState {
     startDate: DEFAULT_START_DATE,
     dailyGoalMinutes: 150,
     theme: 'dark',
+    profile: { name: '', avatar: 'chip', onboarded: false },
     lessons: {},
     quizzes: [],
     flashcards: {},
@@ -50,6 +52,16 @@ export function normalizeState(raw: unknown): ProgressState {
   if (!raw || typeof raw !== 'object') return base;
   const r = raw as Record<string, unknown>;
   const obj = (v: unknown): v is Record<string, never> => !!v && typeof v === 'object' && !Array.isArray(v);
+  // Profiles added in v1.1: older saves have no `profile`, so treat them as already onboarded
+  // (they should never be sent back to the welcome screen after an upgrade).
+  const rp = obj(r.profile) ? (r.profile as unknown as Record<string, unknown>) : null;
+  const legacyProfile = !rp || typeof rp.onboarded !== 'boolean';
+  const savedName = sanitizeName(rp?.name);
+  const profile: Profile = {
+    name: savedName || (legacyProfile ? 'Engineer' : ''),
+    avatar: sanitizeAvatar(rp?.avatar),
+    onboarded: typeof rp?.onboarded === 'boolean' ? (rp.onboarded as boolean) : true,
+  };
   return {
     version: 1,
     startDate: typeof r.startDate === 'string' && DATE_RE.test(r.startDate) ? r.startDate : base.startDate,
@@ -58,6 +70,7 @@ export function normalizeState(raw: unknown): ProgressState {
         ? Math.round(r.dailyGoalMinutes)
         : base.dailyGoalMinutes,
     theme: r.theme === 'light' ? 'light' : 'dark',
+    profile,
     lessons: obj(r.lessons) ? (r.lessons as ProgressState['lessons']) : {},
     quizzes: Array.isArray(r.quizzes) ? (r.quizzes as QuizResult[]).slice(-500) : [],
     flashcards: obj(r.flashcards) ? (r.flashcards as ProgressState['flashcards']) : {},
@@ -94,6 +107,10 @@ export interface ProgressContextValue {
   toggleTheme: () => void;
   resetAll: () => void;
   importState: (json: string) => { ok: boolean; message: string };
+  updateProfile: (patch: { name?: string; avatar?: string }) => void;
+  completeOnboarding: (name: string, avatar: string) => void;
+  /** Replace the whole state without bumping updatedAt — used when newer cloud progress is pulled. */
+  adoptState: (next: ProgressState) => void;
 }
 
 const ProgressContext = createContext<ProgressContextValue | null>(null);
@@ -290,7 +307,41 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   }, [mutate]);
 
   const resetAll = useCallback(() => {
-    setState(() => createDefaultProgress());
+    // Keep who you are (name, badge) — only study progress and preferences go back to defaults.
+    setState((prev) => ({ ...createDefaultProgress(), profile: prev.profile }));
+  }, []);
+
+  const updateProfile = useCallback(
+    (patch: { name?: string; avatar?: string }) => {
+      mutate((prev) => {
+        const nextName = patch.name !== undefined ? sanitizeName(patch.name) : prev.profile.name;
+        return {
+          ...prev,
+          profile: {
+            ...prev.profile,
+            name: nextName || prev.profile.name || 'Engineer',
+            avatar: patch.avatar !== undefined ? sanitizeAvatar(patch.avatar) : prev.profile.avatar,
+            onboarded: true,
+          },
+        };
+      });
+    },
+    [mutate],
+  );
+
+  const completeOnboarding = useCallback(
+    (name: string, avatar: string) => {
+      const clean = sanitizeName(name) || 'Guest';
+      mutate((prev) => ({
+        ...prev,
+        profile: { name: clean, avatar: sanitizeAvatar(avatar), onboarded: true },
+      }));
+    },
+    [mutate],
+  );
+
+  const adoptState = useCallback((next: ProgressState) => {
+    setState(normalizeState(next));
   }, []);
 
   const importState = useCallback((json: string) => {
@@ -327,6 +378,9 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       toggleTheme,
       resetAll,
       importState,
+      updateProfile,
+      completeOnboarding,
+      adoptState,
     }),
     [
       state,
@@ -345,6 +399,9 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       toggleTheme,
       resetAll,
       importState,
+      updateProfile,
+      completeOnboarding,
+      adoptState,
     ],
   );
 

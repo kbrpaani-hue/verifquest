@@ -9,7 +9,7 @@ import path from 'node:path';
 import { createChecker, launchChrome, PAGE_HELPERS as HELPERS, sleep } from './lib.mjs';
 
 const SITE = process.argv[2] || process.env.VQ_SITE_URL || 'https://kbrpaani-hue.github.io/verifquest/';
-const SW_CACHE = 'verifquest-v3';
+const SW_CACHE = 'verifquest-v4';
 const SHOTS = path.join(os.tmpdir(), 'vq-live-shots');
 fs.rmSync(SHOTS, { recursive: true, force: true });
 fs.mkdirSync(SHOTS, { recursive: true });
@@ -30,19 +30,36 @@ try {
   await s.send('Page.navigate', { url: SITE });
 
   const boot = await s.evaluate(`${HELPERS}
-    const mounted = await waitFor(() => document.querySelector('.app-shell'), 25000);
+    const firstScreen = await waitFor(() => document.querySelector('.welcome-card, .app-shell'), 25000);
+    const welcome = !!document.querySelector('.welcome-card');
+    const welcomeTitle = document.querySelector('.welcome-title')?.textContent || '';
+    const welcomeTheme = document.documentElement.dataset.theme;
+    const welcomeTitleTag = document.title;
+    if (welcome) {
+      setInput(document.getElementById('welcome-name'), 'Live Tester');
+      document.querySelector('.avatar-option[aria-label="Radar"]')?.click();
+      await sleep(150);
+      byText('.welcome-form button', 'Start learning')?.click();
+    }
+    const mounted = await waitFor(() => document.querySelector('.app-shell'), 10000);
     await waitFor(() => /Saved/.test(document.querySelector('.sync-line')?.textContent || ''), 8000);
     await sleep(700);
+    const stored = JSON.parse(localStorage.getItem('verifquest:progress:v1') || '{}');
     return {
-      mounted, title: document.title, theme: document.documentElement.dataset.theme,
+      firstScreen, welcome, welcomeTitle, welcomeTheme, welcomeTitleTag, mounted,
+      title: document.title, theme: document.documentElement.dataset.theme,
       hero: document.querySelector('.hero-title')?.textContent || '',
       sync: document.querySelector('.sync-line')?.textContent || '',
       statCards: document.querySelectorAll('.stat-card').length,
       lessonsNav: !!document.querySelector('a[href="#/lessons"]'),
+      profile: stored.profile,
+      chipName: document.querySelector('.profile-chip-name')?.textContent || '',
       url: location.href,
     };
   `);
-  check('live site boots to the app shell', boot.mounted === true, boot.url);
+  check('live site loads', boot.firstScreen === true && boot.mounted === true, boot.url);
+  check('first visit shows the welcome screen (no account needed)', boot.welcome === true && /verification bench is ready/i.test(boot.welcomeTitle) && boot.welcomeTheme === 'dark' && /Welcome · VerifQuest/.test(boot.welcomeTitleTag), `${boot.welcomeTitle} · ${boot.welcomeTitleTag}`);
+  check('welcome saves a local profile and opens the dashboard', boot.profile?.name === 'Live Tester' && boot.profile?.avatar === 'radar' && boot.profile?.onboarded === true && boot.chipName === 'Live Tester', JSON.stringify(boot.profile));
   check('page title is VerifQuest', /VerifQuest/.test(boot.title), boot.title);
   check('default theme is Dark · Silicon Bench', boot.theme === 'dark', boot.theme);
   check('dashboard hero shows countdown', /starts in \d+ days/i.test(boot.hero), boot.hero.trim().replace(/\s+/g, ' '));
@@ -87,7 +104,7 @@ try {
   check('service worker registered and active', sw.active === true && sw.script.endsWith('/verifquest/sw.js'), sw.script);
   check('service worker scope is /verifquest/', sw.scope.endsWith('/verifquest/'), sw.scope);
   check('page is controlled by the service worker', sw.controlled === true);
-  check(`app-shell cache ${SW_CACHE} populated and older caches removed`, sw.keys.includes(SW_CACHE) && !sw.keys.includes('verifquest-v2') && !sw.keys.includes('verifquest-v1'), sw.keys.join(','));
+  check(`app-shell cache ${SW_CACHE} populated and older caches removed`, sw.keys.includes(SW_CACHE) && !sw.keys.includes('verifquest-v3') && !sw.keys.includes('verifquest-v2') && !sw.keys.includes('verifquest-v1'), sw.keys.join(','));
   const fontsCached = ['ibm-plex-sans-latin.woff2', 'space-grotesk-latin.woff2', 'jetbrains-mono-latin.woff2'].every((f) => sw.cached.some((p) => p.endsWith('/fonts/' + f)));
   check('offline fonts + icons precached', fontsCached && sw.cached.some((p) => p.endsWith('/icons/icon-512.png')), `${sw.cached.length} entries`);
   const assetsCached = sw.cached.filter((p) => /\/assets\/index-.*\.(js|css)$/.test(p));
@@ -279,7 +296,7 @@ try {
   const settings = await s.evaluate(`${HELPERS}
     location.hash = '#/settings'; await sleep(600);
     const initialTheme = document.documentElement.dataset.theme;
-    document.querySelector('.topbar .icon-btn').click(); await sleep(350);
+    document.querySelector('.topbar button.icon-btn[aria-label="Toggle light or dark theme"]').click(); await sleep(350);
     const newTheme = document.documentElement.dataset.theme;
     byText('.settings-field .chip', '2h').click(); await sleep(300);
     const stored = JSON.parse(localStorage.getItem('verifquest:progress:v1') || '{}');
@@ -295,7 +312,7 @@ try {
     return {
       date: document.getElementById('start-date')?.value, initialTheme, newTheme,
       goal: document.getElementById('daily-goal')?.value, storedGoal: stored.dailyGoalMinutes, storedTheme: stored.theme,
-      storageText: document.querySelector('.storage-status')?.textContent || '',
+      storageText: document.querySelector('#data .storage-status')?.textContent || '',
       hasCopy: !!byText('.settings-actions button', 'Copy backup'),
       importMsg: importMsg.trim(), importedCapstone: afterImport.lessons?.['capstone-uvm-axi-lite']?.completed === true,
     };
@@ -326,6 +343,8 @@ try {
     await document.fonts.ready;
     return {
       themeAfterReload, syncAfterReload, done, notes,
+      profileName: document.querySelector('.profile-chip-name')?.textContent || '',
+      welcomeAgain: !!document.querySelector('.welcome-card'),
       mono: document.fonts.check('600 16px "JetBrains Mono"'),
       display: document.fonts.check('700 24px "Space Grotesk"'),
       body: document.fonts.check('400 16px "IBM Plex Sans"'),
@@ -333,6 +352,7 @@ try {
     };
   `);
   check('online reload keeps light theme', persist.themeAfterReload === 'light', persist.themeAfterReload);
+  check('online reload keeps the local profile and skips the welcome screen', persist.profileName === 'Live Tester' && persist.welcomeAgain === false, `${persist.profileName} · welcome=${persist.welcomeAgain}`);
   check('online reload keeps lesson completion + notes', persist.done === true && /De Morgan/.test(persist.notes), persist.notes);
   check('online reload keeps daily goal', persist.stored === 120, String(persist.stored));
   check('self-hosted fonts load from GitHub Pages', persist.mono && persist.display && persist.body, `mono=${persist.mono} display=${persist.display} body=${persist.body}`);
@@ -365,7 +385,7 @@ try {
   await s.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   const mobile = await s.evaluate(`${HELPERS}
     location.hash = '#/'; await sleep(800); window.scrollTo(0, 0);
-    if (document.documentElement.dataset.theme === 'light') { document.querySelector('.topbar .icon-btn')?.click(); await sleep(500); }
+    if (document.documentElement.dataset.theme === 'light') { document.querySelector('.topbar button.icon-btn[aria-label="Toggle light or dark theme"]')?.click(); await sleep(500); }
     const sb = getComputedStyle(document.querySelector('.sidebar')).display;
     const mb = getComputedStyle(document.querySelector('.mobile-bar')).display;
     const mn = getComputedStyle(document.querySelector('.mobile-nav')).display;
@@ -400,16 +420,21 @@ try {
   s2 = await launch('firstvisit');
   await s2.send('Page.navigate', { url: SITE });
   const first = await s2.evaluate(`${HELPERS}
-    const mounted = await waitFor(() => document.querySelector('.app-shell'), 25000);
+    const mounted = await waitFor(() => document.querySelector('.welcome-card, .app-shell'), 25000);
+    const welcome = !!document.querySelector('.welcome-card');
     const reg = await Promise.race([navigator.serviceWorker.ready, sleep(15000).then(() => null)]);
     await sleep(1400);
+    if (welcome) {
+      byText('.welcome-form button', 'Start learning')?.click();
+      await waitFor(() => document.querySelector('.app-shell'), 8000);
+    }
     const cache = await caches.open('${SW_CACHE}');
     const cached = (await cache.keys()).map((r) => new URL(r.url).pathname);
-    return { mounted, controlled: !!navigator.serviceWorker.controller, active: !!reg?.active,
+    return { mounted, welcome, onboarded: !!document.querySelector('.app-shell'), controlled: !!navigator.serviceWorker.controller, active: !!reg?.active,
       cssRules: [...document.styleSheets].reduce((n, sh) => { try { return n + sh.cssRules.length; } catch { return n; } }, 0),
       assets: cached.filter((p) => /\\/assets\\/index-.*\\.(js|css)$/.test(p)), cachedCount: cached.length };
   `);
-  check('fresh visit: app loads and service worker takes control', first.mounted && first.controlled && first.active && first.cssRules > 100, `controlled=${first.controlled} active=${first.active} cssRules=${first.cssRules}`);
+  check('fresh visit: welcome loads and service worker takes control', first.mounted && first.welcome && first.onboarded && first.controlled && first.active && first.cssRules > 100, `welcome=${first.welcome} controlled=${first.controlled} active=${first.active} cssRules=${first.cssRules}`);
   check('fresh visit: hashed JS + CSS precached for true offline use', first.assets.length >= 2, `${first.assets.length} assets in cache (${first.cachedCount} entries): ${first.assets.map((p) => p.split('/').pop()).join(', ')}`);
   await s2.setOffline(true);
   await s2.send('Page.reload', { ignoreCache: true });
