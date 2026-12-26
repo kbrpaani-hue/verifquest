@@ -45,9 +45,24 @@ function run(cmd, args, cwd) {
   }
 }
 
+// GitHub Actions runners have no git user.name/email configured, so `git commit` fails there.
+// Fall back to a CI-friendly identity when the machine has none (local machines keep theirs).
+function gitIdentity() {
+  const name = spawnSync('git', ['config', 'user.name'], { cwd: ROOT, encoding: 'utf8' }).stdout.trim();
+  const email = spawnSync('git', ['config', 'user.email'], { cwd: ROOT, encoding: 'utf8' }).stdout.trim();
+  if (name && email) return [];
+  const ci = Boolean(process.env.GITHUB_ACTIONS || process.env.CI);
+  return [
+    '-c',
+    `user.name=${ci ? 'github-actions[bot]' : 'VerifQuest Deploy'}`,
+    '-c',
+    `user.email=${ci ? '41898282+github-actions[bot]@users.noreply.github.com' : 'verifquest-deploy@users.noreply.github.com'}`,
+  ];
+}
+
 /** Run git with CRLF translation off so the committed build is byte-identical to dist/. */
 function git(args, cwd) {
-  run('git', ['-c', 'core.autocrlf=false', '-c', 'core.safecrlf=false', ...args], cwd);
+  run('git', ['-c', 'core.autocrlf=false', '-c', 'core.safecrlf=false', ...gitIdentity(), ...args], cwd);
 }
 
 if (!skipBuild) {
